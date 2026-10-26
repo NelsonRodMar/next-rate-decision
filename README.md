@@ -24,20 +24,21 @@
 
 ## Features
 
+- **Several central banks.** The US Federal Reserve on the home page and the Bank of England at `/boe`, with a switch in the header.
 - **The expected decision at a glance.** Cut, hold or hike, with its probability, from live Polymarket prices refreshed every minute.
-- **Countdown to the announcement.** 2:00 p.m. Eastern Time on the meeting's last day, correct across daylight saving time.
-- **Official Fed dates.** Meetings are labeled the way the Federal Reserve's [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) lists them, for example *October 27-28, 2026*.
+- **Countdown to the announcement.** In each bank's own time zone (2:00 p.m. ET for the Fed, 12:00 p.m. UK time for the Bank of England), correct across daylight saving time.
+- **Official meeting dates.** Meetings are labeled the way each bank's calendar lists them: the [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) (*October 27-28, 2026*) and the [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) (*November 5, 2026*).
 - **Runs itself.** Once a meeting's market resolves, the site moves to the next one. Open tabs update without a reload.
-- **Track record.** How often the favorite outcome matched the Fed's decision one month, one week and one day before, over the last 15 meetings. Each past decision links to its market.
+- **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the last 15 meetings. Each past decision links to its market.
 - **Light and dark.** Follows the visitor's system setting.
 - **Built to be shared.** A live Open Graph image, JSON-LD, `sitemap.xml`, `robots.txt`, favicons and an installable web app manifest.
 
 ## Roadmap
 
-The site starts with the US Federal Reserve. Next up are the other major central banks, each with its official meeting calendar and announcement time:
+Each central bank has its own page, official meeting calendar and announcement time:
 
 - [x] Federal Reserve (FOMC), United States
-- [ ] Bank of England (MPC), United Kingdom
+- [x] Bank of England (MPC), United Kingdom
 - [ ] European Central Bank, euro area
 - [ ] Bank of Japan
 - [ ] More to come
@@ -46,8 +47,8 @@ The site starts with the US Federal Reserve. Next up are the other major central
 
 ```mermaid
 flowchart LR
-  G["Polymarket Gamma API<br/>open and resolved FOMC markets"] --> N["Next meeting<br/>lib/polymarket.ts"]
-  F["Federal Reserve<br/>FOMC calendar"] --> N
+  G["Polymarket Gamma API<br/>open and resolved decision markets"] --> N["Next meeting<br/>lib/polymarket.ts"]
+  F["Official calendars<br/>Fed, Bank of England"] --> N
   F --> A["Track record<br/>lib/accuracy.ts"]
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
@@ -60,10 +61,10 @@ No API keys or database: every source is public. Data is cached on the server, s
 | Data | Source | Refreshed |
 | --- | --- | --- |
 | Expected decision and probability | Polymarket Gamma API | Every minute |
-| Meeting dates | Federal Reserve FOMC calendar | Daily |
+| Meeting dates | Each bank's official calendar | Daily |
 | Track record | Polymarket Gamma and CLOB APIs | Daily |
 
-If the Fed's site is unreachable, dates fall back to the decision day; if the track record can't be computed, that section is hidden rather than breaking the page.
+If a bank's site is unreachable, dates fall back to the decision day; if the track record can't be computed, that section is hidden rather than breaking the page.
 
 ## Deploy on Vercel
 
@@ -97,16 +98,27 @@ npm run dev            # http://localhost:3000
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx` | The page, its metadata and JSON-LD |
-| `app/opengraph-image.tsx` | Live share image |
+| `app/page.tsx`, `app/boe/page.tsx` | One page per bank (the Fed on `/`; `/fed` redirects there) |
+| `app/opengraph-image.tsx`, `app/boe/opengraph-image.tsx` | Live share image per bank |
+| `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
-| `lib/polymarket.ts` | Finds the next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
-| `lib/fed-calendar.ts` | Reads meeting dates from the Fed's FOMC calendar |
+| `lib/banks.ts` | One entry per central bank: names, committee, time zone, announcement time, Polymarket series, calendar |
+| `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
+| `lib/calendars/` | Reads meeting dates from each bank's official calendar |
 | `lib/accuracy.ts` | Scores the last 15 meetings at each horizon |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
-| `components/` | Countdown, track record, logo and the client auto-refresh |
+| `components/` | Countdown, track record, bank switch, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
+
+## Adding a central bank
+
+1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …).
+2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`.
+3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, committee, time zone, announcement time, Polymarket series and calendar.
+4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
+
+The header switch and the sitemap pick it up automatically.
 
 ## Brand
 
@@ -127,5 +139,5 @@ The header logo (`components/logo.tsx`) draws the same shapes inline so it can a
 ---
 
 <div align="center">
-<sub>Market data from <a href="https://polymarket.com">Polymarket</a> · Meeting dates from the <a href="https://www.federalreserve.gov">Federal Reserve</a> · Not financial advice.</sub>
+<sub>Market data from <a href="https://polymarket.com">Polymarket</a> · Meeting dates from the <a href="https://www.federalreserve.gov">Federal Reserve</a> and the <a href="https://www.bankofengland.co.uk">Bank of England</a> · Not financial advice.</sub>
 </div>

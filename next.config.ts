@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // The Fed lives on the home page.
+  async redirects() {
+    return [{ source: "/fed", destination: "/", permanent: true }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

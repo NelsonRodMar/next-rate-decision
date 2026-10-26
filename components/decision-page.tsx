@@ -1,0 +1,262 @@
+import type { Metadata } from "next";
+import { Accuracy } from "@/components/accuracy";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { BankSwitcher } from "@/components/bank-switcher";
+import { Countdown } from "@/components/countdown";
+import { Logo } from "@/components/logo";
+import { getAccuracy } from "@/lib/accuracy";
+import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
+import { getNextDecision } from "@/lib/polymarket";
+import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
+import { CARD, THEMES } from "@/lib/theme";
+
+const formatAnnouncement = (bank: Bank, iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: bank.timeZone,
+  });
+
+const formatDay = (bank: Bank, iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: bank.timeZone,
+  });
+
+// "2:00 p.m. ET", "12:00 p.m. UK time".
+const announcementTime = (bank: Bank) => {
+  const { hour, minute } = bank.announcement;
+  const clock = `${hour % 12 || 12}:${String(minute).padStart(2, "0")}`;
+  return `${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
+};
+
+const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
+const pageUrl = (bank: Bank) => (bank.path === "/" ? SITE_URL : `${SITE_URL}${bank.path}`);
+
+export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
+  const bank = BANKS[bankId];
+  const d = await getNextDecision(bankId);
+  const title = `${pageTitle(bank)}: ${d.implied.label} (${d.meetingLabel} ${bank.committee})`;
+  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting (${Math.round(d.implied.probability * 100)}% probability). Updated every minute.`;
+  return {
+    title: { absolute: title },
+    description,
+    keywords: bank.keywords,
+    alternates: { canonical: bank.path },
+    openGraph: {
+      type: "website",
+      url: bank.path,
+      siteName: SITE_NAME,
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: `@${X_HANDLE}`,
+      title,
+      description,
+    },
+  };
+}
+
+export async function DecisionPage({ bankId }: { bankId: BankId }) {
+  const bank = BANKS[bankId];
+  const [d, accuracy] = await Promise.all([
+    getNextDecision(bankId),
+    // The accuracy section is a nice-to-have: hide it rather than fail the page.
+    getAccuracy(bankId).catch(() => null),
+  ]);
+  const theme = THEMES[d.implied.direction];
+
+  const faq = [
+    {
+      q: `What is the next ${bank.shortName} rate decision?`,
+      a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
+    },
+    {
+      q: `When is the next ${bank.committee} meeting?`,
+      a: `The next ${bank.committeeName} (${bank.committee}) meeting is ${d.meetingLabel}. The interest rate decision is announced at ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}, ${bank.alongside}.`,
+    },
+  ];
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl(bank)}#webpage`,
+        url: pageUrl(bank),
+        name: pageTitle(bank),
+        description: `Expected outcome of the ${d.meetingLabel} ${bank.committee} meeting: ${d.implied.label}.`,
+        dateModified: d.updatedAt,
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, sameAs: [X_URL] },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faq.map(({ q, a }) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+    ],
+  };
+
+  return (
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      <AutoRefresh />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 sm:px-6">
+        <span className="flex items-center gap-2 font-semibold tracking-tight">
+          <Logo className="h-8 w-8" />
+          {SITE_NAME}
+        </span>
+        <BankSwitcher current={bankId} />
+        <a
+          href={d.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          Live from Polymarket
+        </a>
+      </header>
+
+      <main className="flex flex-1 flex-col">
+        <section className="relative flex min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+          {/* Soft background glow tinted by the expected decision */}
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl sm:h-[36rem] sm:w-[36rem] ${theme.glow}`}
+          />
+          <span
+            className={`animate-fade-up rounded-full px-4 py-1.5 text-sm font-medium ${theme.badge}`}
+          >
+            {bank.committee} meeting · {d.meetingLabel}
+          </span>
+
+          <div className="flex flex-col items-center gap-4">
+            <h1 className="animate-fade-up text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+              {pageTitle(bank)}
+            </h1>
+            <div className="flex animate-fade-up items-center gap-4 [animation-delay:160ms] sm:gap-6">
+              <span
+                aria-hidden
+                className={`grid h-14 w-14 shrink-0 animate-float place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:h-20 sm:w-20 sm:rounded-3xl ${theme.text}`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-7 w-7 sm:h-10 sm:w-10"
+                >
+                  <path d={theme.icon} />
+                </svg>
+              </span>
+              <p
+                className={`whitespace-nowrap bg-gradient-to-br bg-clip-text pb-2 font-bold tracking-tight text-transparent ${
+                  // "Hold" fits at full size; "Hike 25 bps" needs room on phones.
+                  d.implied.label.length > 4
+                    ? "text-5xl sm:text-7xl lg:text-9xl"
+                    : "text-7xl sm:text-9xl"
+                } ${theme.text}`}
+              >
+                {d.implied.label}
+              </p>
+            </div>
+            <p className="animate-fade-up text-lg text-zinc-600 [animation-delay:240ms] sm:text-xl dark:text-zinc-300">
+              {theme.headline}
+            </p>
+          </div>
+
+          <div className="flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
+            <Countdown target={d.announcementDate} />
+            <p className="text-sm text-muted">
+              Announced {formatAnnouncement(bank, d.announcementDate)} {bank.timeZoneLabel}
+            </p>
+          </div>
+
+          <a
+            href="#learn-more"
+            className="mt-4 flex animate-fade-up flex-col items-center gap-1 text-sm text-muted transition [animation-delay:400ms] hover:text-foreground"
+          >
+            Learn more
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4 animate-bounce"
+              aria-hidden
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </a>
+        </section>
+
+        <section
+          id="learn-more"
+          className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
+        >
+          {accuracy && <Accuracy data={accuracy} bankName={bank.shortName} />}
+          {faq.map(({ q, a }) => (
+            <article key={q} className={`${CARD} gap-2`}>
+              <h2 className="text-base font-semibold tracking-tight">{q}</h2>
+              <p className="text-sm leading-6 text-muted">{a}</p>
+            </article>
+          ))}
+        </section>
+      </main>
+
+      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
+        <p>
+          Updated{" "}
+          <time dateTime={d.updatedAt}>
+            {new Date(d.updatedAt).toLocaleString("en-US", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "UTC",
+            })}{" "}
+            UTC
+          </time>
+          .
+        </p>
+        <div className="flex items-center gap-4">
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 transition hover:text-foreground"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            Follow us on X
+          </a>
+          <p>Not financial advice.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}

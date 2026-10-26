@@ -1,5 +1,7 @@
 import { cacheLife } from "next/cache";
-import { findMeeting, getFomcCalendar } from "@/lib/fed-calendar";
+import { BANKS, type Bank, type BankId } from "@/lib/banks";
+import { findMeeting } from "@/lib/calendars";
+import { MONTHS, zonedParts, zonedTime } from "@/lib/time";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
 // Referral code for links visitors follow to polymarket.com, never sent to the APIs.
@@ -28,12 +30,13 @@ export type Direction = "cut" | "hold" | "hike";
 type Bucket = {
   label: string;
   direction: Direction;
-  summary: string; // completes "...expect the Fed to <summary>"
+  summary: string; // completes "…is expected to <summary>"
 };
 
-export type FedDecision = {
-  meetingLabel: string; // dates from the Fed calendar, e.g. "October 27-28, 2026"
-  announcementDate: string; // ISO, when the FOMC statement is released
+export type Decision = {
+  bankId: BankId;
+  meetingLabel: string; // dates from the bank's calendar, e.g. "October 27-28, 2026"
+  announcementDate: string; // ISO, when the decision is released
   implied: Bucket & { probability: number };
   url: string;
   updatedAt: string;
@@ -67,74 +70,53 @@ const BUCKETS: Record<string, Bucket> = {
   },
 };
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
+// When a bank announces the decision on a given day (month is 0-based).
+export const decisionMoment = (bank: Bank, year: number, month: number, day: number) =>
+  zonedTime(
+    bank.timeZone,
+    year,
+    month,
+    day,
+    bank.announcement.hour,
+    bank.announcement.minute,
+  ).toISOString();
 
-const easternParts = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York",
-  hourCycle: "h23",
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
-  minute: "numeric",
-});
-
-// Calendar date and hour in New York as a Date, honoring EST (UTC-5) vs EDT (UTC-4).
-function easternTime(year: number, month: number, day: number, hour: number) {
-  const guess = Date.UTC(year, month, day, hour);
-  const parts = Object.fromEntries(
-    easternParts.formatToParts(guess).map((p) => [p.type, Number(p.value)]),
-  );
-  const wallClock = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-  );
-  return new Date(guess + (guess - wallClock));
-}
-
-// FOMC statements are released at 2:00pm ET on the last day of the meeting.
-export function fomcMeeting(year: number, month: number, day: number) {
-  return {
-    meetingLabel: `${MONTHS[month]} ${day}, ${year}`,
-    announcementDate: easternTime(year, month, day, 14).toISOString(),
-  };
-}
-
-// Event descriptions read "...meeting scheduled for October 27-28, 2026 ...".
-// The decision is announced on the meeting's last day.
-export function meetingFromDescription(description: string) {
+// Descriptions read "...meeting scheduled for October 27-28, 2026 ..." (Fed) or
+// "...scheduled for November 5, 2026 ..." (BoE). The decision comes on the last day.
+export function decisionFromDescription(bank: Bank, description: string) {
   const match = description.match(
     /scheduled for ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
   );
   if (!match || !MONTHS.includes(match[1])) return null;
   const [, month, firstDay, lastDay, year] = match;
-  return fomcMeeting(Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
+  return decisionMoment(bank, Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
 }
 
-function parseMeeting(event: GammaEvent) {
-  const parsed = meetingFromDescription(event.description);
+function decisionDate(bank: Bank, event: GammaEvent) {
+  const parsed = decisionFromDescription(bank, event.description);
   if (parsed) return parsed;
-  // Open events end at 11:59pm ET on the decision day.
-  const parts = Object.fromEntries(
-    easternParts
-      .formatToParts(new Date(event.endDate))
-      .map((p) => [p.type, Number(p.value)]),
-  );
-  return fomcMeeting(parts.year, parts.month - 1, parts.day);
+  // Open events end late on the decision day (03:59 UTC the next day for the Fed,
+  // 23:59 UTC for the BoE): in New York time that is always the decision day.
+  const p = zonedParts(new Date(event.endDate), "America/New_York");
+  return decisionMoment(bank, p.year, p.month - 1, p.day);
 }
 
-export async function getNextFedDecision(): Promise<FedDecision> {
+// Formats a decision day the way the bank's calendar would, e.g. "November 5, 2026".
+const dayLabel = (bank: Bank, iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: bank.timeZone,
+  });
+
+export async function getNextDecision(bankId: BankId): Promise<Decision> {
   "use cache";
   cacheLife("minutes");
 
+  const bank = BANKS[bankId];
   const params = new URLSearchParams({
-    series_slug: "fomc",
+    series_slug: bank.polymarket.seriesSlug,
     closed: "false",
     order: "endDate",
     ascending: "true",
@@ -148,7 +130,7 @@ export async function getNextFedDecision(): Promise<FedDecision> {
   const event = ((await res.json()) as GammaEvent[]).find((e) =>
     e.markets.some((m) => !m.closed),
   );
-  if (!event) throw new Error("No open FOMC market found on Polymarket");
+  if (!event) throw new Error(`No open ${bank.committee} market found on Polymarket`);
 
   const outcomes = event.markets
     .filter((m) => m.groupItemTitle in BUCKETS)
@@ -160,14 +142,15 @@ export async function getNextFedDecision(): Promise<FedDecision> {
   // The implied decision is the outcome with the highest YES price.
   const top = outcomes.reduce((best, o) => (o.price > best.price ? o : best));
 
-  const meeting = parseMeeting(event);
-  // Show the meeting as the Fed lists it; the decision day if its site is unreachable.
-  const calendar = await getFomcCalendar().catch(() => []);
-  const fedMeeting = findMeeting(calendar, meeting.announcementDate);
-  if (fedMeeting) meeting.meetingLabel = fedMeeting.label;
+  const announcementDate = decisionDate(bank, event);
+  // Show the meeting as the bank's calendar lists it; the decision day if its site is unreachable.
+  const calendar = await bank.calendar().catch(() => []);
+  const meeting = findMeeting(calendar, announcementDate, bank.timeZone);
 
   return {
-    ...meeting,
+    bankId,
+    meetingLabel: meeting?.label ?? dayLabel(bank, announcementDate),
+    announcementDate,
     implied: { ...top.bucket, probability: top.price / total },
     url: polymarketEventUrl(event.slug),
     updatedAt: new Date().toISOString(),

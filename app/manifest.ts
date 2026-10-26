@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE_NAME,
     short_name: "Rate Decision",
-    description: "Expected outcome of the next US Federal Reserve (FOMC) interest rate decision.",
+    description: "Expected outcome of the next central bank interest rate decisions.",
     start_url: "/",
     display: "standalone",
     background_color: "#171717",

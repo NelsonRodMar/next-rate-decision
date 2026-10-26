@@ -1,8 +1,9 @@
 import { cacheLife } from "next/cache";
-import { findMeeting, getFomcCalendar, type FomcMeeting } from "@/lib/fed-calendar";
+import { BANKS, type Bank, type BankId } from "@/lib/banks";
+import { findMeeting, type CalendarMeeting } from "@/lib/calendars";
 import {
-  fomcMeeting,
-  meetingFromDescription,
+  decisionFromDescription,
+  decisionMoment,
   polymarketEventUrl,
   type Direction,
 } from "@/lib/polymarket";
@@ -38,8 +39,8 @@ type GammaEvent = {
 type PricePoint = { t: number; p: number };
 
 export type Meeting = {
-  decidedAt: string; // ISO, when the Fed announced the decision
-  meetingLabel: string; // dates from the Fed calendar, e.g. "Sep 15-16, 2026"
+  decidedAt: string; // ISO, when the bank announced the decision
+  meetingLabel: string; // dates from the bank's calendar, e.g. "Sep 15-16, 2026"
   label: string; // e.g. "Cut 25 bps"
   direction: Direction;
   url: string; // the meeting's market on Polymarket
@@ -70,32 +71,32 @@ const parseClosedTime = (s: string) =>
 
 // Markets can resolve days after the meeting, so date each one by its decision day.
 // Older descriptions omit the meeting dates; their endDate falls on the decision day in UTC.
-function decisionDate(event: GammaEvent) {
-  const fromDescription = meetingFromDescription(event.description);
-  if (fromDescription) return fromDescription.announcementDate;
+function decisionDate(bank: Bank, event: GammaEvent) {
+  const fromDescription = decisionFromDescription(bank, event.description);
+  if (fromDescription) return fromDescription;
   const end = new Date(event.endDate);
-  return fomcMeeting(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
-    .announcementDate;
+  return decisionMoment(bank, end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
 }
 
-// The Fed's own dates for the meeting; the decision day if the calendar has no match.
-function meetingLabel(decidedAt: string, calendar: FomcMeeting[]) {
+// The bank's own dates for the meeting; the decision day if the calendar has no match
+// (the Bank of England's calendar only lists the current and coming years).
+function meetingLabel(bank: Bank, decidedAt: string, calendar: CalendarMeeting[]) {
   return (
-    findMeeting(calendar, decidedAt)?.shortLabel ??
+    findMeeting(calendar, decidedAt, bank.timeZone)?.shortLabel ??
     new Date(decidedAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
-      timeZone: "America/New_York",
+      timeZone: bank.timeZone,
     })
   );
 }
 
-async function getResolvedFedEvents() {
+async function getResolvedEvents(bank: Bank) {
   const events: GammaEvent[] = [];
   for (let offset = 0; offset < 1000; offset += 100) {
     const params = new URLSearchParams({
-      tag_slug: "fed-rates",
+      ...bank.polymarket.history,
       closed: "true",
       limit: "100",
       offset: String(offset),
@@ -106,7 +107,7 @@ async function getResolvedFedEvents() {
     events.push(...page);
     if (page.length < 100) break;
   }
-  return events.filter((e) => /^fed decision in/i.test(e.title));
+  return events.filter((e) => bank.polymarket.title.test(e.title));
 }
 
 async function getDailyPrices(tokenId: string): Promise<PricePoint[]> {
@@ -121,14 +122,15 @@ async function getDailyPrices(tokenId: string): Promise<PricePoint[]> {
 }
 
 // Did the market's leading outcome match the result? Mirrors Polymarket's accuracy methodology.
-export async function getFedMarketAccuracy(): Promise<Accuracy> {
+export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
   "use cache";
   cacheLife("days");
 
+  const bank = BANKS[bankId];
   const [events, calendar] = await Promise.all([
-    getResolvedFedEvents(),
-    // Labels fall back to the decision day if the Fed's site is unreachable.
-    getFomcCalendar().catch(() => []),
+    getResolvedEvents(bank),
+    // Labels fall back to the decision day if the bank's site is unreachable.
+    bank.calendar().catch(() => []),
   ]);
   const scored = await Promise.all(
     events.map(async (event) => {
@@ -162,11 +164,11 @@ export async function getFedMarketAccuracy(): Promise<Accuracy> {
         return leader?.title ?? null; // null: market didn't exist yet
       });
 
-      const decidedAt = decisionDate(event);
+      const decidedAt = decisionDate(bank, event);
       return {
         meeting: {
           decidedAt,
-          meetingLabel: meetingLabel(decidedAt, calendar),
+          meetingLabel: meetingLabel(bank, decidedAt, calendar),
           ...result,
           url: polymarketEventUrl(event.slug),
         },

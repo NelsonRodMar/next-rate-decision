@@ -3,8 +3,10 @@ export const X_HANDLE = "NxtRateDecision";
 export const X_URL = `https://x.com/${X_HANDLE}`;
 
 // Set NEXT_PUBLIC_SITE_URL to the production domain (e.g. https://nextratedecision.com).
-export const SITE_URL =
+// Trailing slashes are dropped so paths can be appended ("…com" + "/boe").
+export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+    : "http://localhost:3000")
+).replace(/\/+$/, "");

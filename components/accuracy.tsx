@@ -8,7 +8,7 @@ const formatMonth = (iso: string) =>
     timeZone: "America/New_York",
   });
 
-export function Accuracy({ data }: { data: AccuracyData }) {
+export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: string }) {
   const { horizons, meetings, misses } = data;
   if (meetings.length === 0) return null;
 
@@ -47,7 +47,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
         <p className="text-sm text-muted">
           The {meetings.length} previous decisions were:
         </p>
-        <ol className="flex flex-wrap justify-center gap-1.5" aria-label="Past Fed decisions">
+        <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Past ${bankName} decisions`}>
           {meetings.map((m) => (
             <li key={m.decidedAt} className="group relative">
               <a
@@ -92,7 +92,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
           : misses
               .map(
                 (m) =>
-                  `${m.horizon[0].toUpperCase()}${m.horizon.slice(1)} the ${formatMonth(m.decidedAt)} meeting, the favorite was ${m.predicted}; the Fed went with ${m.label}.`,
+                  `${m.horizon[0].toUpperCase()}${m.horizon.slice(1)} the ${formatMonth(m.decidedAt)} meeting, the favorite was ${m.predicted}; the ${bankName} went with ${m.label}.`,
               )
               .join(" ")}
       </p>

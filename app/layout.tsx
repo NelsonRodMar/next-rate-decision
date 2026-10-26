@@ -15,18 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Next Fed Rate Decision", template: `%s | ${SITE_NAME}` },
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description:
-    "Expected outcome of the next US Federal Reserve (FOMC) interest rate decision.",
+    "Expected outcome of the next central bank interest rate decisions: the US Federal Reserve and the Bank of England.",
   applicationName: SITE_NAME,
-  keywords: [
-    "next fed rate decision",
-    "fed rate decision",
-    "FOMC meeting",
-    "fed interest rate",
-    "rate cut",
-    "rate hike",
-  ],
+  keywords: ["next rate decision", "interest rate decision", "rate cut", "rate hike"],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
