@@ -27,15 +27,6 @@ export default async function Image() {
           background: "#ffffff",
         }}
       >
-        <svg width={96} height={96} viewBox="0 0 64 64">
-          <rect width="64" height="64" rx="15" fill="#171717" />
-          <g fill="none" strokeLinecap="round" strokeWidth={5.5}>
-            <path d="M28 27.8 49.5 17" stroke="#fb7185" />
-            <path d="M28.5 32h21" stroke="#38bdf8" />
-            <path d="M28 36.2 49.5 47" stroke="#34d399" />
-          </g>
-          <circle cx="19.5" cy="32" r="5.5" fill="none" stroke="#fafaf9" strokeWidth={4.5} />
-        </svg>
         <div style={{ fontSize: 36, letterSpacing: 6, color: "#71717a" }}>
           NEXT FED RATE DECISION
         </div>

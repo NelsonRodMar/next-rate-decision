@@ -29,7 +29,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
         <h2 id="accuracy-heading" className="text-base font-semibold tracking-tight">
           How accurate are the information?
         </h2>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           Based on previous data how often the favorite outcome matched the actual decision, over
           the last {meetings.length} Fed meetings
         </p>
@@ -41,11 +41,11 @@ export function Accuracy({ data }: { data: AccuracyData }) {
             key={label}
             className="flex flex-col items-center gap-0.5 rounded-2xl bg-zinc-50 px-2 py-3 dark:bg-white/5"
           >
-            <dt className="order-2 text-xs text-zinc-500">{label}</dt>
+            <dt className="order-2 text-xs text-muted">{label}</dt>
             <dd className="order-1 text-3xl font-semibold tracking-tight">
               {total ? Math.round((correct / total) * 100) : 0}%
             </dd>
-            <dd className="order-3 text-[11px] text-zinc-400">
+            <dd className="order-3 text-[11px] text-muted">
               {correct} of {total}
             </dd>
           </div>
@@ -83,7 +83,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
             </li>
           ))}
         </ol>
-        <div className="flex justify-between text-[11px] text-zinc-400">
+        <div className="flex justify-between text-[11px] text-muted">
           <span>{formatMonth(meetings[0].resolvedAt)}</span>
           <span className="flex gap-3">
             <span>↓ Cut</span>
@@ -94,7 +94,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
         </div>
       </div>
 
-      <p className="text-xs leading-5 text-zinc-500">
+      <p className="text-xs leading-5 text-muted">
         {misses.length === 0
           ? "The favorite matched the decision every time."
           : misses

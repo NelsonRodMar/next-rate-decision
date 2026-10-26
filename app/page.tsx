@@ -131,7 +131,7 @@ export default async function Home() {
           </span>
 
           <div className="flex flex-col items-center gap-4">
-            <h1 className="animate-fade-up text-sm font-medium uppercase tracking-[0.25em] text-zinc-500 [animation-delay:80ms]">
+            <h1 className="animate-fade-up text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
               Next Fed Rate Decision
             </h1>
             <div className="flex animate-fade-up items-center gap-4 [animation-delay:160ms] sm:gap-6">
@@ -164,14 +164,14 @@ export default async function Home() {
 
           <div className="flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
             <Countdown target={d.announcementDate} />
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               Announced {formatAnnouncement(d.announcementDate)} ET
             </p>
           </div>
 
           <a
             href="#learn-more"
-            className="mt-4 flex animate-fade-up flex-col items-center gap-1 text-sm text-zinc-500 transition [animation-delay:400ms] hover:text-foreground"
+            className="mt-4 flex animate-fade-up flex-col items-center gap-1 text-sm text-muted transition [animation-delay:400ms] hover:text-foreground"
           >
             Learn more
             <svg
@@ -197,13 +197,13 @@ export default async function Home() {
           {faq.map(({ q, a }) => (
             <article key={q} className={`${CARD} gap-2`}>
               <h2 className="text-base font-semibold tracking-tight">{q}</h2>
-              <p className="text-sm leading-6 text-zinc-500">{a}</p>
+              <p className="text-sm leading-6 text-muted">{a}</p>
             </article>
           ))}
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-1 border-t border-black/5 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
+      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-1 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
         <p>
           Updated{" "}
           <time dateTime={d.updatedAt}>

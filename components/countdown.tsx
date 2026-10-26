@@ -48,7 +48,7 @@ export function Countdown({ target }: { target: string }) {
             <span className="font-mono text-2xl font-semibold tabular-nums sm:text-3xl">
               {value === null ? "--" : String(value).padStart(2, "0")}
             </span>
-            <span className="text-[11px] uppercase tracking-wider text-zinc-500">
+            <span className="text-[11px] uppercase tracking-wider text-muted">
               {label}
             </span>
           </div>
