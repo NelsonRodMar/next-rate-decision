@@ -1,9 +1,10 @@
 import type { CalendarMeeting } from "@/lib/calendars";
 import { getBoeCalendar } from "@/lib/calendars/boe";
+import { getBojCalendar } from "@/lib/calendars/boj";
 import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
 
-export type BankId = "fed" | "boe" | "ecb";
+export type BankId = "fed" | "boe" | "ecb" | "boj";
 
 export type Bank = {
   id: BankId;
@@ -15,7 +16,8 @@ export type Bank = {
   meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
   timeZone: string; // where the decision is announced
   timeZoneLabel: string; // shown after announcement times
-  announcement: { hour: number; minute: number }; // local time on the decision day
+  // Local time on the decision day; approximate when the bank sets no fixed time.
+  announcement: { hour: number; minute: number; approximate?: boolean };
   alongside: string; // completes "The decision is announced at … on …, <alongside>."
   keywords: string[];
   faq?: { q: string; a: string }[]; // bank-specific questions, after the shared ones
@@ -110,10 +112,42 @@ export const BANKS: Record<BankId, Bank> = {
     },
     calendar: getEcbCalendar,
   },
+  boj: {
+    id: "boj",
+    path: "/boj",
+    name: "Bank of Japan",
+    article: "the",
+    shortName: "BoJ",
+    committee: "BoJ",
+    meetingPhrase: "Bank of Japan Monetary Policy Meeting (MPM)",
+    timeZone: "Asia/Tokyo",
+    timeZoneLabel: "Tokyo time",
+    // The statement comes out when the meeting ends, usually around noon.
+    announcement: { hour: 12, minute: 0, approximate: true },
+    alongside: "followed by the Governor's press conference in the afternoon",
+    keywords: [
+      "next bank of japan rate decision",
+      "boj rate decision",
+      "boj meeting",
+      "japan interest rate",
+    ],
+    faq: [
+      {
+        q: "Which Bank of Japan interest rate does this forecast refer to?",
+        a: "The short-term policy interest rate, the Bank of Japan's target for the uncollateralized overnight call rate. The Bank of Japan sometimes moves it by less than 25 basis points; the forecast counts a move such as 10 or 15 basis points as 25 basis points.",
+      },
+    ],
+    polymarket: {
+      seriesSlug: "bank-of-japan",
+      history: [{ series_slug: "bank-of-japan" }, { tag_slug: "boj" }],
+      title: /^bank of japan decision in/i,
+    },
+    calendar: getBojCalendar,
+  },
 };
 
 // Order of the upcoming-decisions strip when dates tie.
-export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb];
+export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj];
 
 // "The Federal Reserve", "The Bank of England".
 export const subject = (bank: Bank) =>

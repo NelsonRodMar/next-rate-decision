@@ -82,12 +82,13 @@ export const decisionMoment = (bank: Bank, year: number, month: number, day: num
     bank.announcement.minute,
   ).toISOString();
 
-// Descriptions read "...meeting scheduled for October 27-28, 2026 ..." (Fed, ECB) or
-// "...scheduled for November 5, 2026 ..." (BoE). The decision comes on the last day.
+// Descriptions read "...meeting scheduled for October 27-28, 2026 ..." (Fed, ECB),
+// "...scheduled for November 5, 2026 ..." (BoE) or "...scheduled to be released on
+// October 30, 2026" (BoJ). The decision comes on the last day.
 // Used when the bank's own calendar doesn't list the meeting.
 export function meetingFromDescription(bank: Bank, description: string) {
   const match = description.match(
-    /scheduled for ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
+    /scheduled (?:for|to be released on) ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
   );
   if (!match || !MONTHS.includes(match[1])) return null;
   const [, monthName, first, last, yearText] = match;

@@ -10,15 +10,25 @@ import { getNextDecision } from "@/lib/polymarket";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
 
-const formatAnnouncement = (bank: Bank, iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+// "Announced Wednesday, October 28 at 2:00 PM ET", or for banks with no fixed time
+// "Expected Friday, October 30, around 12:00 PM Tokyo time".
+const formatAnnouncement = (bank: Bank, iso: string) => {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
+    timeZone: bank.timeZone,
+  });
+  const time = date.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     timeZone: bank.timeZone,
   });
+  return bank.announcement.approximate
+    ? `Expected ${day}, around ${time} ${bank.timeZoneLabel}`
+    : `Announced ${day} at ${time} ${bank.timeZoneLabel}`;
+};
 
 const formatDay = (bank: Bank, iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -29,11 +39,11 @@ const formatDay = (bank: Bank, iso: string) =>
     timeZone: bank.timeZone,
   });
 
-// "2:00 p.m. ET", "12:00 p.m. UK time".
+// "at 2:00 p.m. ET", "at 12:00 p.m. UK time", "around 12:00 p.m. Tokyo time".
 const announcementTime = (bank: Bank) => {
-  const { hour, minute } = bank.announcement;
+  const { hour, minute, approximate } = bank.announcement;
   const clock = `${hour % 12 || 12}:${String(minute).padStart(2, "0")}`;
-  return `${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
+  return `${approximate ? "around" : "at"} ${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
 };
 
 const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
@@ -81,7 +91,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
     },
     {
       q: `When is the next ${bank.committee} meeting?`,
-      a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is announced at ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}, ${bank.alongside}.`,
+      a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is ${bank.announcement.approximate ? "usually " : ""}announced ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}${bank.announcement.approximate ? `, when the meeting ends (${bank.article} ${bank.name} sets no fixed time)` : ""}, ${bank.alongside}.`,
     },
     ...(bank.faq ?? []),
   ];
@@ -190,9 +200,12 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           </div>
 
           <div className="flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
-            <Countdown target={d.announcementDate} />
+            <Countdown
+              target={d.announcementDate}
+              approximate={bank.announcement.approximate}
+            />
             <p className="text-sm text-muted">
-              Announced {formatAnnouncement(bank, d.announcementDate)} {bank.timeZoneLabel}
+              {formatAnnouncement(bank, d.announcementDate)}
             </p>
           </div>
 

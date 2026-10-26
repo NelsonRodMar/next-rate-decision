@@ -10,7 +10,13 @@ function subscribe(onTick: () => void) {
 // Whole seconds, so the snapshot stays stable between ticks.
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
-export function Countdown({ target }: { target: string }) {
+export function Countdown({
+  target,
+  approximate = false,
+}: {
+  target: string;
+  approximate?: boolean; // the bank sets no fixed announcement time
+}) {
   // null on the server: the page is prerendered, so "now" is only known in the browser.
   const now = useSyncExternalStore(subscribe, nowInSeconds, () => null);
   const remaining =
@@ -19,7 +25,9 @@ export function Countdown({ target }: { target: string }) {
   if (remaining !== null && remaining <= 0) {
     return (
       <p className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-        The decision is out. The next meeting will appear shortly.
+        {approximate
+          ? "The decision is due any moment now."
+          : "The decision is out. The next meeting will appear shortly."}
       </p>
     );
   }
