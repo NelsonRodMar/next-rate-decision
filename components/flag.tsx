@@ -62,6 +62,18 @@ const FLAGS: Record<FlagCode, ReactNode> = {
       ))}
     </>
   ),
+  ca: (
+    <>
+      <rect width="30" height="20" fill="#fff" />
+      <rect width="7.5" height="20" fill="#d80621" />
+      <rect x="22.5" width="7.5" height="20" fill="#d80621" />
+      {/* Simplified maple leaf */}
+      <path
+        d="M15 3.5 16.2 5.8 17.5 5.2 17 8.1 18.9 6.3 19.3 7.4 20.9 7.1 20.2 9 21 9.4 17.8 12 18.1 13.1 15.3 12.7 15.4 15.6 14.6 15.6 14.7 12.7 11.9 13.1 12.2 12 9 9.4 9.8 9 9.1 7.1 10.7 7.4 11.1 6.3 13 8.1 12.5 5.2 13.8 5.8Z"
+        fill="#d80621"
+      />
+    </>
+  ),
   jp: (
     <>
       <rect width="30" height="20" fill="#fff" />

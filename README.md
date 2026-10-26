@@ -24,10 +24,10 @@
 
 ## Features
 
-- **Several central banks.** The US Federal Reserve on the home page, the Bank of England at `/boe`, the European Central Bank at `/ecb`, the Bank of Japan at `/boj` and the Reserve Bank of Australia at `/rba`. A never-ending carousel under the header slides through every bank's next decision in date order and links to each page.
+- **Several central banks.** The US Federal Reserve on the home page, the Bank of England at `/boe`, the European Central Bank at `/ecb`, the Bank of Japan at `/boj`, the Reserve Bank of Australia at `/rba` and the Bank of Canada at `/boc`. A never-ending carousel under the header slides through every bank's next decision in date order and links to each page.
 - **The expected decision at a glance.** Cut, hold or hike, with its probability, from live Polymarket prices refreshed every minute.
-- **Countdown to the announcement.** In each bank's own time zone (2:00 p.m. ET for the Fed, 12:00 p.m. UK time for the Bank of England, 2:15 p.m. Frankfurt time for the ECB, 2:30 p.m. Sydney time for the RBA), correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time (around noon Tokyo time) as an estimate.
-- **Official meeting dates.** Meetings are labeled the way each bank's calendar lists them: the [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) (*October 27-28, 2026*), the [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) (*November 5, 2026*), the ECB's [meeting calendar](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) and [meeting accounts](https://www.ecb.europa.eu/press/accounts/html/index.en.html) (*October 28-29, 2026*), the Bank of Japan's [MPM schedule](https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm) (*October 29-30, 2026*) and the RBA's [board meeting schedules](https://www.rba.gov.au/schedules-events/board-meeting-schedules.html) (*November 2-3, 2026*).
+- **Countdown to the announcement.** In each bank's own time zone (2:00 p.m. ET for the Fed, 12:00 p.m. UK time for the Bank of England, 2:15 p.m. Frankfurt time for the ECB, 2:30 p.m. Sydney time for the RBA, 9:45 a.m. ET for the Bank of Canada), correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time (around noon Tokyo time) as an estimate.
+- **Official meeting dates.** Meetings are labeled the way each bank's calendar lists them: the [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) (*October 27-28, 2026*), the [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) (*November 5, 2026*), the ECB's [meeting calendar](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) and [meeting accounts](https://www.ecb.europa.eu/press/accounts/html/index.en.html) (*October 28-29, 2026*), the Bank of Japan's [MPM schedule](https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm) (*October 29-30, 2026*) the RBA's [board meeting schedules](https://www.rba.gov.au/schedules-events/board-meeting-schedules.html) (*November 2-3, 2026*) and the Bank of Canada's [announcement schedule](https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/) (*October 28, 2026*).
 - **Runs itself.** Once a meeting's market resolves, the site moves to the next one. Open tabs update without a reload.
 - **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the last 15 meetings. Each past decision links to its market.
 - **Light and dark.** Follows the visitor's system setting.
@@ -42,6 +42,7 @@ Each central bank has its own page, official meeting calendar and announcement t
 - [x] European Central Bank, euro area
 - [x] Bank of Japan
 - [x] Reserve Bank of Australia
+- [x] Bank of Canada
 - [ ] More to come
 
 ## How it works
@@ -49,7 +50,7 @@ Each central bank has its own page, official meeting calendar and announcement t
 ```mermaid
 flowchart LR
   G["Polymarket Gamma API<br/>open and resolved decision markets"] --> N["Next meeting<br/>lib/polymarket.ts"]
-  F["Official calendars<br/>Fed, BoE, ECB, BoJ, RBA"] --> N
+  F["Official calendars<br/>Fed, BoE, ECB, BoJ, RBA, BoC"] --> N
   F --> A["Track record<br/>lib/accuracy.ts"]
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
@@ -99,7 +100,7 @@ npm run dev            # http://localhost:3000
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx`, `app/boe/`, `app/ecb/`, `app/boj/`, `app/rba/` | One page per bank (the Fed on `/`; `/fed` redirects there) |
+| `app/page.tsx`, `app/boe/`, `app/ecb/`, `app/boj/`, `app/rba/`, `app/boc/` | One page per bank (the Fed on `/`; `/fed` redirects there) |
 | `app/**/opengraph-image.tsx` | Live share image per bank |
 | `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
@@ -140,5 +141,5 @@ The header logo (`components/logo.tsx`) draws the same shapes inline so it can a
 ---
 
 <div align="center">
-<sub>Market data from <a href="https://polymarket.com">Polymarket</a> · Meeting dates from the <a href="https://www.federalreserve.gov">Federal Reserve</a>, the <a href="https://www.bankofengland.co.uk">Bank of England</a>, the <a href="https://www.ecb.europa.eu">ECB</a>, the <a href="https://www.boj.or.jp/en/">Bank of Japan</a> and the <a href="https://www.rba.gov.au">RBA</a> · Not financial advice.</sub>
+<sub>Market data from <a href="https://polymarket.com">Polymarket</a> · Meeting dates from the <a href="https://www.federalreserve.gov">Federal Reserve</a>, the <a href="https://www.bankofengland.co.uk">Bank of England</a>, the <a href="https://www.ecb.europa.eu">ECB</a>, the <a href="https://www.boj.or.jp/en/">Bank of Japan</a>, the <a href="https://www.rba.gov.au">RBA</a> and the <a href="https://www.bankofcanada.ca">Bank of Canada</a> · Not financial advice.</sub>
 </div>

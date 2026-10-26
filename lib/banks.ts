@@ -1,12 +1,13 @@
 import type { CalendarMeeting } from "@/lib/calendars";
+import { getBocCalendar } from "@/lib/calendars/boc";
 import { getBoeCalendar } from "@/lib/calendars/boe";
 import { getBojCalendar } from "@/lib/calendars/boj";
 import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
 import { getRbaCalendar } from "@/lib/calendars/rba";
 
-export type BankId = "fed" | "boe" | "ecb" | "boj" | "rba";
-export type FlagCode = "us" | "gb" | "eu" | "jp" | "au";
+export type BankId = "fed" | "boe" | "ecb" | "boj" | "rba" | "boc";
+export type FlagCode = "us" | "gb" | "eu" | "jp" | "au" | "ca";
 
 export type Bank = {
   id: BankId;
@@ -183,10 +184,46 @@ export const BANKS: Record<BankId, Bank> = {
     },
     calendar: getRbaCalendar,
   },
+  boc: {
+    id: "boc",
+    path: "/boc",
+    name: "Bank of Canada",
+    article: "the",
+    shortName: "BoC",
+    flag: "ca",
+    committee: "BoC",
+    meetingPhrase: "Bank of Canada interest rate announcement",
+    timeZone: "America/Toronto",
+    timeZoneLabel: "ET",
+    announcement: { hour: 9, minute: 45 },
+    alongside: "followed by the Governor's press conference 45 minutes later",
+    keywords: [
+      "next bank of canada rate decision",
+      "boc rate decision",
+      "bank of canada announcement",
+      "canada overnight rate",
+    ],
+    faq: [
+      {
+        q: "Which Bank of Canada interest rate does this forecast refer to?",
+        a: "The target for the overnight rate, the Bank of Canada's policy interest rate.",
+      },
+    ],
+    polymarket: {
+      seriesSlug: "bank-of-canada-decision",
+      history: [
+        { series_slug: "bank-of-canada-decision" },
+        // October 2025 predates the series and is only tagged "canada".
+        { slug: "bank-of-canada-decision-in-october" },
+      ],
+      title: /^bank of canada decision in/i,
+    },
+    calendar: getBocCalendar,
+  },
 };
 
 // Order of the upcoming-decisions strip when dates tie.
-export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj, BANKS.rba];
+export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj, BANKS.rba, BANKS.boc];
 
 // "The Federal Reserve", "The Bank of England".
 export const subject = (bank: Bank) =>
