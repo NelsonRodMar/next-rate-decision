@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
@@ -130,10 +131,14 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
       />
 
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-        <span className="flex items-center gap-2 font-semibold tracking-tight">
+        <Link
+          href="/"
+          aria-current={bank.path === "/" ? "page" : undefined}
+          className="flex items-center gap-2 rounded-lg font-semibold tracking-tight transition hover:opacity-80"
+        >
           <Logo className="h-8 w-8" />
           {SITE_NAME}
-        </span>
+        </Link>
         <a
           href={d.url}
           target="_blank"
