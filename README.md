@@ -44,7 +44,7 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow.
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
 - **Live from Polymarket.** A badge in the header links to the meeting's market.
-- **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
+- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
 - **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
 ### Across the site

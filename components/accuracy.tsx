@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Accuracy as AccuracyData } from "@/lib/accuracy";
 import { CARD, THEMES } from "@/lib/theme";
 
-// A small marker on decisions where the favorite missed at the selected horizon.
+// A small marker on decisions the market got wrong at the selected horizon.
 const MISS_DOT = "rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900";
 
 export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: string }) {
@@ -14,7 +14,7 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
   if (meetings.length === 0) return null;
 
   const horizon = horizons.find((h) => h.label === selected) ?? horizons[0];
-  // The outcome the favorite pointed to, for each meeting it missed at this horizon.
+  // The outcome the market expected, for each meeting it got wrong at this horizon.
   const missed = new Map(
     misses.filter((m) => m.horizon === horizon.label).map((m) => [m.decidedAt, m.predicted]),
   );
@@ -63,14 +63,14 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Past ${bankName} decisions`}>
           {meetings.map((m) => {
             const predicted = missed.get(m.decidedAt);
-            const missNote = predicted && `Favored ${predicted} ${horizon.label}`;
+            const missNote = predicted && `Market expected ${predicted} ${horizon.label}`;
             return (
               <li key={m.decidedAt} className="group relative">
                 <a
                   href={m.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The favorite missed: it favored ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
+                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The market got it wrong: it expected ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
                   className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
                 >
                   <svg
@@ -114,11 +114,11 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
 
       <p aria-live="polite" className="flex items-center justify-center gap-1.5 text-xs text-muted">
         {missed.size === 0 ? (
-          `${when}, the favorite matched every decision.`
+          `${when}, the market called every decision right.`
         ) : (
           <>
             <span aria-hidden className={`h-2 w-2 shrink-0 ${MISS_DOT}`} />
-            {when}, the favorite missed {missed.size} of {horizon.total} meetings.
+            {when}, the market got {missed.size} of {horizon.total} meetings wrong.
           </>
         )}
       </p>
