@@ -130,20 +130,21 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         }}
       />
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+      {/* Phones put the strip on its own row under the logo; larger screens beside it. */}
+      <header className="mx-auto flex w-full max-w-5xl flex-col px-4 pt-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5">
         <Link
           href="/"
           aria-current={bank.path === "/" ? "page" : undefined}
-          className="flex items-center gap-2 rounded-lg font-semibold tracking-tight transition hover:opacity-80"
+          className="mb-5 flex shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0"
         >
           <Logo className="h-8 w-8" />
           {SITE_NAME}
         </Link>
+        <DecisionsStrip current={bankId} />
       </header>
-      <DecisionsStrip current={bankId} />
 
       <main className="flex flex-1 flex-col">
-        <section className="relative flex min-h-[calc(100svh-7.75rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+        <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
           {/* Soft background glow tinted by the expected decision */}
           <div
             aria-hidden

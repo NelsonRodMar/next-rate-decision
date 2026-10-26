@@ -43,8 +43,12 @@ export async function DecisionsStrip({ current }: { current: BankId }) {
     .sort((a, b) => a.d.announcementDate.localeCompare(b.d.announcementDate));
 
   return (
-    <nav aria-label="Upcoming rate decisions" className="border-y border-black/5 dark:border-white/10">
-      <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-2 text-sm sm:px-6">
+    // Full-bleed bordered row on phones; it sits in the header row on larger screens.
+    <nav
+      aria-label="Upcoming rate decisions"
+      className="-mx-4 border-y border-black/5 sm:mx-0 sm:min-w-0 sm:flex-1 sm:border-0 dark:border-white/10"
+    >
+      <div className="flex items-center gap-2 px-4 py-2 text-sm sm:p-0">
         <span className="hidden shrink-0 pr-1 text-xs font-medium uppercase tracking-wider text-muted sm:block">
           Upcoming
         </span>
