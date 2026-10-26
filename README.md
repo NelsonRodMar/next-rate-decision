@@ -17,25 +17,46 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img src="docs/screenshot-light.png" alt="Next Rate Decision showing Hold for the October 27-28, 2026 FOMC meeting, with a countdown to the announcement" width="820">
+  <img src="docs/screenshot-light.png" alt="The Fed page showing Hold for the October 27-28, 2026 FOMC meeting, a countdown to the announcement, and the other banks' next decisions in a strip under the header" width="820">
 </picture>
 
 </div>
 
+## Central banks
+
+Each bank has its own page, with meeting dates as the bank's official calendar lists them and a countdown in the bank's own time zone.
+
+| Bank | Page | Decision announced | Forecast covers | Official dates |
+| --- | --- | --- | --- | --- |
+| 🇺🇸 Federal Reserve (FOMC) | [`/`](https://www.nextratedecision.com) | 2:00 p.m. ET | Federal funds target range | [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) |
+| 🇬🇧 Bank of England (MPC) | [`/boe`](https://www.nextratedecision.com/boe) | 12:00 p.m. UK time | Bank Rate | [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) |
+| 🇪🇺 European Central Bank | [`/ecb`](https://www.nextratedecision.com/ecb) | 2:15 p.m. Frankfurt time | Deposit facility rate | [Meeting calendar](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html), [meeting accounts](https://www.ecb.europa.eu/press/accounts/html/index.en.html) |
+| 🇯🇵 Bank of Japan | [`/boj`](https://www.nextratedecision.com/boj) | Around 12:00 p.m. Tokyo time (no fixed time) | Short-term policy interest rate | [MPM schedule](https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm) |
+| 🇦🇺 Reserve Bank of Australia | [`/rba`](https://www.nextratedecision.com/rba) | 2:30 p.m. Sydney time | Cash rate target | [Board meeting schedules](https://www.rba.gov.au/schedules-events/board-meeting-schedules.html) |
+| 🇨🇦 Bank of Canada | [`/boc`](https://www.nextratedecision.com/boc) | 9:45 a.m. ET | Target for the overnight rate | [Announcement schedule](https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/) |
+
+`/fed` redirects to the home page.
+
 ## Features
 
-- **Several central banks.** The US Federal Reserve on the home page, the Bank of England at `/boe`, the European Central Bank at `/ecb`, the Bank of Japan at `/boj`, the Reserve Bank of Australia at `/rba` and the Bank of Canada at `/boc`. A never-ending carousel under the header slides through every bank's next decision in date order and links to each page.
-- **The expected decision at a glance.** Cut, hold or hike, with its probability, from live Polymarket prices refreshed every minute.
-- **Countdown to the announcement.** In each bank's own time zone (2:00 p.m. ET for the Fed, 12:00 p.m. UK time for the Bank of England, 2:15 p.m. Frankfurt time for the ECB, 2:30 p.m. Sydney time for the RBA, 9:45 a.m. ET for the Bank of Canada), correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time (around noon Tokyo time) as an estimate.
-- **Official meeting dates.** Meetings are labeled the way each bank's calendar lists them: the [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) (*October 27-28, 2026*), the [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) (*November 5, 2026*), the ECB's [meeting calendar](https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html) and [meeting accounts](https://www.ecb.europa.eu/press/accounts/html/index.en.html) (*October 28-29, 2026*), the Bank of Japan's [MPM schedule](https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm) (*October 29-30, 2026*) the RBA's [board meeting schedules](https://www.rba.gov.au/schedules-events/board-meeting-schedules.html) (*November 2-3, 2026*) and the Bank of Canada's [announcement schedule](https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/) (*October 28, 2026*).
-- **Runs itself.** Once a meeting's market resolves, the site moves to the next one. Open tabs update without a reload.
-- **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the last 15 meetings. Each past decision links to its market.
+### On every bank page
+
+- **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow.
+- **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
+- **Live from Polymarket.** A badge in the header links to the meeting's market.
+- **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
+- **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
+
+### Across the site
+
+- **Upcoming decisions carousel.** Under the header, the other banks' next decisions slide past in date order, each with its flag, meeting dates and expected outcome, and each linking to its page. It never ends, pauses on hover, and has arrows on larger screens; on phones it is a row to swipe. The bank being viewed is left out, since the page below covers it.
+- **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
-- **Built to be shared.** A live Open Graph image, JSON-LD, `sitemap.xml`, `robots.txt`, favicons and an installable web app manifest.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the probability, JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt`, favicons and an installable web app manifest.
+- **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
+- **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 
 ## Roadmap
-
-Each central bank has its own page, official meeting calendar and announcement time:
 
 - [x] Federal Reserve (FOMC), United States
 - [x] Bank of England (MPC), United Kingdom
@@ -54,7 +75,7 @@ flowchart LR
   F --> A["Track record<br/>lib/accuracy.ts"]
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
-  N --> P["Page, share image,<br/>metadata"]
+  N --> P["Pages, carousel,<br/>share images, metadata"]
   A --> P
 ```
 
@@ -66,17 +87,17 @@ No API keys or database: every source is public. Data is cached on the server, s
 | Meeting dates | Each bank's official calendar | Daily |
 | Track record | Polymarket Gamma and CLOB APIs | Daily |
 
-If a bank's site is unreachable, dates fall back to the decision day; if the track record can't be computed, that section is hidden rather than breaking the page.
+Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page.
 
 ## Deploy on Vercel
 
 1. In Vercel, click **Add New… → Project** and import this repository. The Next.js preset is detected automatically; keep the default build settings.
-2. *(Optional)* Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` (for example `https://www.nextratedecision.com`, without a trailing slash) under **Settings → Environment Variables** and redeploy.
+2. *(Optional)* Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` (for example `https://www.nextratedecision.com`) under **Settings → Environment Variables** and redeploy.
 3. Deploy. Production builds come from `main`; every other branch gets a preview URL.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | No | Public URL used for canonical links, Open Graph tags and the sitemap. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel and `http://localhost:3000` locally. |
+| `NEXT_PUBLIC_SITE_URL` | No | Public URL used for canonical links, Open Graph tags and the sitemap. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel and `http://localhost:3000` locally. A trailing slash is ignored. |
 
 ## Local development
 
@@ -87,6 +108,8 @@ npm install
 cp .env.example .env   # optional
 npm run dev            # http://localhost:3000
 ```
+
+If a style change (for example a new animation in `app/globals.css`) doesn't show up, restart `npm run dev`.
 
 | Script | What it does |
 | --- | --- |
@@ -100,27 +123,30 @@ npm run dev            # http://localhost:3000
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx`, `app/boe/`, `app/ecb/`, `app/boj/`, `app/rba/`, `app/boc/` | One page per bank (the Fed on `/`; `/fed` redirects there) |
+| `app/page.tsx`, `app/boe/`, `app/ecb/`, `app/boj/`, `app/rba/`, `app/boc/` | One page per bank (the Fed on `/`) |
 | `app/**/opengraph-image.tsx` | Live share image per bank |
-| `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
-| `lib/banks.ts` | One entry per central bank: names, committee, time zone, announcement time, Polymarket series, calendar |
+| `lib/banks.ts` | One entry per central bank: names, flag, committee, time zone, announcement time, FAQ, Polymarket filters, calendar |
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar |
-| `lib/accuracy.ts` | Scores the last 15 meetings at each horizon |
+| `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
+| `lib/time.ts` | Time-zone helpers |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
-| `components/` | Countdown, track record, upcoming-decisions strip, share image, logo and the client auto-refresh |
+| `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
+| `components/decisions-strip.tsx`, `components/carousel.tsx` | The upcoming-decisions carousel |
+| `components/flag.tsx` | Inline SVG flags |
+| `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
 
 ## Adding a central bank
 
-1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …).
-2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`.
-3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket series and calendar, plus any bank-specific FAQ.
+1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
+2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Include past meetings if the bank publishes them, so the track record shows official dates.
+3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add it to `components/flag.tsx`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 
-The upcoming-decisions strip and the sitemap pick it up automatically.
+The carousel and the sitemap pick it up automatically.
 
 ## Brand
 
