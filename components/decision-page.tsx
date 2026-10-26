@@ -139,18 +139,6 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           <Logo className="h-8 w-8" />
           {SITE_NAME}
         </Link>
-        <a
-          href={d.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          Live from Polymarket
-        </a>
       </header>
       <DecisionsStrip current={bankId} />
 
@@ -249,18 +237,18 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
       </main>
 
       <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
-        <p>
-          Updated{" "}
-          <time dateTime={d.updatedAt}>
-            {new Date(d.updatedAt).toLocaleString("en-US", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "UTC",
-            })}{" "}
-            UTC
-          </time>
-          .
-        </p>
+        <a
+          href={d.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 self-start sm:self-auto rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          Live from Polymarket
+        </a>
         <div className="flex items-center gap-4">
           <a
             href={X_URL}
