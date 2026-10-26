@@ -1,8 +1,9 @@
 import type { CalendarMeeting } from "@/lib/calendars";
 import { getBoeCalendar } from "@/lib/calendars/boe";
+import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
 
-export type BankId = "fed" | "boe";
+export type BankId = "fed" | "boe" | "ecb";
 
 export type Bank = {
   id: BankId;
@@ -10,16 +11,17 @@ export type Bank = {
   name: string; // "Federal Reserve"
   article: string; // "the", as in "the Federal Reserve is expected to…"
   shortName: string; // "Fed", as in "Next Fed Rate Decision"
-  committee: string; // "FOMC"
-  committeeName: string; // "Federal Open Market Committee"
+  committee: string; // "FOMC", as in "FOMC meeting · October 27-28, 2026"
+  meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
   timeZone: string; // where the decision is announced
   timeZoneLabel: string; // shown after announcement times
   announcement: { hour: number; minute: number }; // local time on the decision day
   alongside: string; // completes "The decision is announced at … on …, <alongside>."
   keywords: string[];
+  faq?: { q: string; a: string }[]; // bank-specific questions, after the shared ones
   polymarket: {
     seriesSlug: string; // open decision markets
-    history: Record<string, string>; // Gamma filter for resolved decision markets
+    history: Record<string, string>[]; // Gamma filters for resolved decision markets, merged
     title: RegExp; // keeps decision markets out of other events under the same filter
   };
   calendar: () => Promise<CalendarMeeting[]>;
@@ -33,7 +35,7 @@ export const BANKS: Record<BankId, Bank> = {
     article: "the",
     shortName: "Fed",
     committee: "FOMC",
-    committeeName: "Federal Open Market Committee",
+    meetingPhrase: "Federal Open Market Committee (FOMC) meeting",
     timeZone: "America/New_York",
     timeZoneLabel: "ET",
     announcement: { hour: 14, minute: 0 },
@@ -41,7 +43,7 @@ export const BANKS: Record<BankId, Bank> = {
     keywords: ["next fed rate decision", "fed rate decision", "FOMC meeting", "fed interest rate"],
     polymarket: {
       seriesSlug: "fomc",
-      history: { tag_slug: "fed-rates" },
+      history: [{ tag_slug: "fed-rates" }],
       title: /^fed decision in/i,
     },
     calendar: getFedCalendar,
@@ -53,7 +55,7 @@ export const BANKS: Record<BankId, Bank> = {
     article: "the",
     shortName: "BoE",
     committee: "MPC",
-    committeeName: "Monetary Policy Committee",
+    meetingPhrase: "Monetary Policy Committee (MPC) meeting",
     timeZone: "Europe/London",
     timeZoneLabel: "UK time",
     announcement: { hour: 12, minute: 0 },
@@ -66,15 +68,52 @@ export const BANKS: Record<BankId, Bank> = {
     ],
     polymarket: {
       seriesSlug: "bank-of-england-decision",
-      history: { series_slug: "bank-of-england-decision" },
+      history: [{ series_slug: "bank-of-england-decision" }],
       title: /^bank of england decision in/i,
     },
     calendar: getBoeCalendar,
   },
+  ecb: {
+    id: "ecb",
+    path: "/ecb",
+    name: "European Central Bank",
+    article: "the",
+    shortName: "ECB",
+    committee: "ECB",
+    meetingPhrase: "monetary policy meeting of the ECB Governing Council",
+    timeZone: "Europe/Berlin",
+    timeZoneLabel: "Frankfurt time",
+    announcement: { hour: 14, minute: 15 },
+    alongside: "followed by the ECB President's press conference half an hour later",
+    keywords: [
+      "next ecb rate decision",
+      "ecb rate decision",
+      "ecb meeting",
+      "ecb deposit rate",
+    ],
+    faq: [
+      {
+        q: "Which ECB interest rate does this forecast refer to?",
+        a: "The deposit facility rate, the ECB's main policy rate. It is one of three key ECB rates, alongside the main refinancing operations rate and the marginal lending facility rate. The three usually move together, but not always: in September 2024 the ECB cut the deposit facility rate by 25 basis points and the other two by 60 basis points.",
+      },
+    ],
+    polymarket: {
+      seriesSlug: "ecb-interest-rates",
+      // Older ECB markets sit in another series or are only tagged.
+      history: [
+        { series_slug: "ecb-interest-rates" },
+        { series_slug: "ecb-rates" },
+        { tag_slug: "ecb" },
+        { tag_slug: "european-central-bank" },
+      ],
+      title: /^ecb interest rates:/i,
+    },
+    calendar: getEcbCalendar,
+  },
 };
 
-// Order of the header switcher.
-export const BANK_LIST = [BANKS.fed, BANKS.boe];
+// Order of the upcoming-decisions strip when dates tie.
+export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb];
 
 // "The Federal Reserve", "The Bank of England".
 export const subject = (bank: Bank) =>

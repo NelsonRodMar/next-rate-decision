@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
 import { findMeeting, type CalendarMeeting } from "@/lib/calendars";
 import {
-  decisionFromDescription,
+  meetingFromDescription,
   decisionMoment,
   polymarketEventUrl,
   type Direction,
@@ -72,17 +72,24 @@ const parseClosedTime = (s: string) =>
 // Markets can resolve days after the meeting, so date each one by its decision day.
 // Older descriptions omit the meeting dates; their endDate falls on the decision day in UTC.
 function decisionDate(bank: Bank, event: GammaEvent) {
-  const fromDescription = decisionFromDescription(bank, event.description);
+  const fromDescription = meetingFromDescription(bank, event.description)?.announcementDate;
   if (fromDescription) return fromDescription;
   const end = new Date(event.endDate);
   return decisionMoment(bank, end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
 }
 
-// The bank's own dates for the meeting; the decision day if the calendar has no match
-// (the Bank of England's calendar only lists the current and coming years).
-function meetingLabel(bank: Bank, decidedAt: string, calendar: CalendarMeeting[]) {
+// The bank's own dates for the meeting. Calendars that only list upcoming meetings
+// (Bank of England, ECB) fall back to the dates in the market's description, then
+// to the decision day.
+function meetingLabel(
+  bank: Bank,
+  event: GammaEvent,
+  decidedAt: string,
+  calendar: CalendarMeeting[],
+) {
   return (
     findMeeting(calendar, decidedAt, bank.timeZone)?.shortLabel ??
+    meetingFromDescription(bank, event.description)?.meeting.shortLabel ??
     new Date(decidedAt).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -93,21 +100,23 @@ function meetingLabel(bank: Bank, decidedAt: string, calendar: CalendarMeeting[]
 }
 
 async function getResolvedEvents(bank: Bank) {
-  const events: GammaEvent[] = [];
-  for (let offset = 0; offset < 1000; offset += 100) {
-    const params = new URLSearchParams({
-      ...bank.polymarket.history,
-      closed: "true",
-      limit: "100",
-      offset: String(offset),
-    });
-    const res = await fetch(`${GAMMA_API}/events?${params}`);
-    if (!res.ok) throw new Error(`Polymarket API responded ${res.status}`);
-    const page = (await res.json()) as GammaEvent[];
-    events.push(...page);
-    if (page.length < 100) break;
+  const bySlug = new Map<string, GammaEvent>();
+  for (const filter of bank.polymarket.history) {
+    for (let offset = 0; offset < 1000; offset += 100) {
+      const params = new URLSearchParams({
+        ...filter,
+        closed: "true",
+        limit: "100",
+        offset: String(offset),
+      });
+      const res = await fetch(`${GAMMA_API}/events?${params}`);
+      if (!res.ok) throw new Error(`Polymarket API responded ${res.status}`);
+      const page = (await res.json()) as GammaEvent[];
+      for (const event of page) bySlug.set(event.slug, event);
+      if (page.length < 100) break;
+    }
   }
-  return events.filter((e) => bank.polymarket.title.test(e.title));
+  return [...bySlug.values()].filter((e) => bank.polymarket.title.test(e.title));
 }
 
 async function getDailyPrices(tokenId: string): Promise<PricePoint[]> {
@@ -168,7 +177,7 @@ export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
       return {
         meeting: {
           decidedAt,
-          meetingLabel: meetingLabel(bank, decidedAt, calendar),
+          meetingLabel: meetingLabel(bank, event, decidedAt, calendar),
           ...result,
           url: polymarketEventUrl(event.slug),
         },

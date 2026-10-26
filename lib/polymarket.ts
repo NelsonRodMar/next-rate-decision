@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
-import { findMeeting } from "@/lib/calendars";
+import { calendarMeeting, findMeeting } from "@/lib/calendars";
 import { MONTHS, zonedParts, zonedTime } from "@/lib/time";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
@@ -82,19 +82,27 @@ export const decisionMoment = (bank: Bank, year: number, month: number, day: num
     bank.announcement.minute,
   ).toISOString();
 
-// Descriptions read "...meeting scheduled for October 27-28, 2026 ..." (Fed) or
+// Descriptions read "...meeting scheduled for October 27-28, 2026 ..." (Fed, ECB) or
 // "...scheduled for November 5, 2026 ..." (BoE). The decision comes on the last day.
-export function decisionFromDescription(bank: Bank, description: string) {
+// Used when the bank's own calendar doesn't list the meeting.
+export function meetingFromDescription(bank: Bank, description: string) {
   const match = description.match(
     /scheduled for ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
   );
   if (!match || !MONTHS.includes(match[1])) return null;
-  const [, month, firstDay, lastDay, year] = match;
-  return decisionMoment(bank, Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
+  const [, monthName, first, last, yearText] = match;
+  const [year, month] = [Number(yearText), MONTHS.indexOf(monthName)];
+  const lastDay = Number(last ?? first);
+  return {
+    announcementDate: decisionMoment(bank, year, month, lastDay),
+    meeting: last
+      ? calendarMeeting(year, month, lastDay, month, Number(first))
+      : calendarMeeting(year, month, lastDay),
+  };
 }
 
 function decisionDate(bank: Bank, event: GammaEvent) {
-  const parsed = decisionFromDescription(bank, event.description);
+  const parsed = meetingFromDescription(bank, event.description)?.announcementDate;
   if (parsed) return parsed;
   // Open events end late on the decision day (03:59 UTC the next day for the Fed,
   // 23:59 UTC for the BoE): in New York time that is always the decision day.
@@ -146,7 +154,9 @@ export async function getNextDecision(bankId: BankId): Promise<Decision> {
   const announcementDate = decisionDate(bank, event);
   // Show the meeting as the bank's calendar lists it; the decision day if its site is unreachable.
   const calendar = await bank.calendar().catch(() => []);
-  const meeting = findMeeting(calendar, announcementDate, bank.timeZone);
+  const meeting =
+    findMeeting(calendar, announcementDate, bank.timeZone) ??
+    meetingFromDescription(bank, event.description)?.meeting;
 
   return {
     bankId,

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description:
-    "Expected outcome of the next central bank interest rate decisions: the US Federal Reserve and the Bank of England.",
+    "Expected outcome of the next central bank interest rate decisions: the US Federal Reserve, the Bank of England and the European Central Bank.",
   applicationName: SITE_NAME,
   keywords: ["next rate decision", "interest rate decision", "rate cut", "rate hike"],
 };

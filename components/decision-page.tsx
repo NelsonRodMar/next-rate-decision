@@ -81,8 +81,9 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
     },
     {
       q: `When is the next ${bank.committee} meeting?`,
-      a: `The next ${bank.committeeName} (${bank.committee}) meeting is ${d.meetingLabel}. The interest rate decision is announced at ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}, ${bank.alongside}.`,
+      a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is announced at ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}, ${bank.alongside}.`,
     },
+    ...(bank.faq ?? []),
   ];
 
   const jsonLd = {
