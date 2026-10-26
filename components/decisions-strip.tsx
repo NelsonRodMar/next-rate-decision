@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flag } from "@/components/flag";
 import { ScrollCurrentIntoView } from "@/components/scroll-current-into-view";
 import { BANK_LIST, type BankId } from "@/lib/banks";
 import { getNextDecision } from "@/lib/polymarket";
@@ -37,7 +38,10 @@ export async function DecisionsStrip({ current }: { current: BankId }) {
               className="flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-muted transition hover:bg-black/5 hover:text-foreground aria-[current=page]:bg-black/5 aria-[current=page]:text-foreground dark:hover:bg-white/10 dark:aria-[current=page]:bg-white/10"
             >
               <span className="tabular-nums">{d.meetingShortLabel.replace(/, \d{4}$/, "")}</span>
-              <span className="font-semibold text-foreground">{bank.shortName}</span>
+              <span className="flex items-center gap-1.5 font-semibold text-foreground">
+                <Flag code={bank.flag} />
+                {bank.shortName}
+              </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${THEMES[d.implied.direction].badge}`}
               >

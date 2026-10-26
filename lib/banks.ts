@@ -5,6 +5,7 @@ import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
 
 export type BankId = "fed" | "boe" | "ecb" | "boj";
+export type FlagCode = "us" | "gb" | "eu" | "jp";
 
 export type Bank = {
   id: BankId;
@@ -12,6 +13,7 @@ export type Bank = {
   name: string; // "Federal Reserve"
   article: string; // "the", as in "the Federal Reserve is expected to…"
   shortName: string; // "Fed", as in "Next Fed Rate Decision"
+  flag: FlagCode;
   committee: string; // "FOMC", as in "FOMC meeting · October 27-28, 2026"
   meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
   timeZone: string; // where the decision is announced
@@ -36,6 +38,7 @@ export const BANKS: Record<BankId, Bank> = {
     name: "Federal Reserve",
     article: "the",
     shortName: "Fed",
+    flag: "us",
     committee: "FOMC",
     meetingPhrase: "Federal Open Market Committee (FOMC) meeting",
     timeZone: "America/New_York",
@@ -56,6 +59,7 @@ export const BANKS: Record<BankId, Bank> = {
     name: "Bank of England",
     article: "the",
     shortName: "BoE",
+    flag: "gb",
     committee: "MPC",
     meetingPhrase: "Monetary Policy Committee (MPC) meeting",
     timeZone: "Europe/London",
@@ -81,6 +85,7 @@ export const BANKS: Record<BankId, Bank> = {
     name: "European Central Bank",
     article: "the",
     shortName: "ECB",
+    flag: "eu",
     committee: "ECB",
     meetingPhrase: "monetary policy meeting of the ECB Governing Council",
     timeZone: "Europe/Berlin",
@@ -118,6 +123,7 @@ export const BANKS: Record<BankId, Bank> = {
     name: "Bank of Japan",
     article: "the",
     shortName: "BoJ",
+    flag: "jp",
     committee: "BoJ",
     meetingPhrase: "Bank of Japan Monetary Policy Meeting (MPM)",
     timeZone: "Asia/Tokyo",
