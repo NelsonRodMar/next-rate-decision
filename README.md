@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next Rate Decision
 
-## Getting Started
+What the market expects from the next US Federal Reserve (FOMC) interest rate decision, live from [Polymarket](https://polymarket.com).
 
-First, run the development server:
+- **Live outcome**: the most likely decision (cut, hold or hike) and its probability, refreshed every minute.
+- **Countdown** to the 2:00 p.m. ET announcement on the last day of the meeting.
+- **Moves on by itself**: once a meeting's markets resolve, the site switches to the next scheduled meeting. Open tabs pick up the change without a reload.
+- **Track record**: how often the favorite outcome matched the actual decision over past meetings.
+- SEO metadata, JSON-LD, a generated Open Graph image, `robots.txt` and `sitemap.xml`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+No API keys or database needed: all data comes from Polymarket's public Gamma and CLOB APIs.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&project-name=next-rate-decision)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Or manually:
+
+1. Push this repository to GitHub, GitLab or Bitbucket.
+2. In Vercel, click **Add New… → Project** and import the repository. The Next.js preset is detected automatically; keep the default build settings.
+3. *(Optional)* Once you attach a custom domain, set `NEXT_PUBLIC_SITE_URL` (for example `https://nextratedecision.com`) under **Settings → Environment Variables** and redeploy. Without it, the site uses the project's `*.vercel.app` production domain for canonical links, Open Graph tags and the sitemap.
+4. Deploy.
+
+The page is served statically and regenerated in the background at most once a minute, so Polymarket is queried about once a minute no matter how much traffic the site gets. The accuracy section is cached for a day.
+
+## Environment variables
+
+| Name | Required | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | No | Public URL of the site. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel and `http://localhost:3000` locally. |
+
+## Local development
+
+Requires Node.js 20.9 or later.
+
+```bash
+npm install
+cp .env.example .env   # optional
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Other scripts:
+
+```bash
+npm run build   # production build
+npm run start   # serve the production build
+npm run lint    # ESLint
+```
+
+## Project structure
+
+| Path | What it does |
+| --- | --- |
+| `lib/polymarket.ts` | Finds the next unresolved FOMC event and computes the expected outcome and announcement time (America/New_York) |
+| `lib/accuracy.ts` | Scores past meetings: did the favorite one day, one week and one month before match the decision? |
+| `app/page.tsx` | The page, metadata and JSON-LD |
+| `app/opengraph-image.tsx` | Social share image |
+| `components/` | Countdown, accuracy section and the client auto-refresh |
+
+Built with Next.js 16, React 19 and Tailwind CSS 4.
+
+*Not financial advice.*
