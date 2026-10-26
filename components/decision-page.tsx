@@ -43,7 +43,7 @@ export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
   const title = `${pageTitle(bank)}: ${d.implied.label} (${d.meetingLabel} ${bank.committee})`;
-  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting (${Math.round(d.implied.probability * 100)}% probability). Updated every minute.`;
+  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting (${Math.round(d.implied.probability * 100)}% probability).`;
   return {
     title: { absolute: title },
     description,
