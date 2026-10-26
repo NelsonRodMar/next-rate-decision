@@ -5,6 +5,7 @@ const GAMMA_API = "https://gamma-api.polymarket.com";
 // Only the Gamma API fields we read.
 type GammaMarket = {
   groupItemTitle: string;
+  closed: boolean;
   outcomePrices: string; // JSON string: ["yesPrice", "noPrice"]
 };
 
@@ -25,7 +26,7 @@ type Bucket = {
 };
 
 export type FedDecision = {
-  meetingLabel: string; // e.g. "October 27-28, 2026"
+  meetingLabel: string; // decision day, e.g. "October 28, 2026"
   announcementDate: string; // ISO, when the FOMC statement is released
   implied: Bucket & { probability: number };
   url: string;
@@ -60,22 +61,61 @@ const BUCKETS: Record<string, Bucket> = {
   },
 };
 
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const easternParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hourCycle: "h23",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+});
+
+// Calendar date and hour in New York as a Date, honoring EST (UTC-5) vs EDT (UTC-4).
+function easternTime(year: number, month: number, day: number, hour: number) {
+  const guess = Date.UTC(year, month, day, hour);
+  const parts = Object.fromEntries(
+    easternParts.formatToParts(guess).map((p) => [p.type, Number(p.value)]),
+  );
+  const wallClock = Date.UTC(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute,
+  );
+  return new Date(guess + (guess - wallClock));
+}
+
+// FOMC statements are released at 2:00pm ET on the last day of the meeting.
+function meeting(year: number, month: number, day: number) {
+  return {
+    meetingLabel: `${MONTHS[month]} ${day}, ${year}`,
+    announcementDate: easternTime(year, month, day, 14).toISOString(),
+  };
+}
+
 // Event descriptions read "...meeting scheduled for October 27-28, 2026 ...".
 function parseMeeting(event: GammaEvent) {
   const match = event.description.match(
     /scheduled for ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
   );
-  if (!match) {
-    return { meetingLabel: event.title, announcementDate: event.endDate };
+  if (match && MONTHS.includes(match[1])) {
+    const [, month, firstDay, lastDay, year] = match;
+    return meeting(Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
   }
-  const [label, month, firstDay, lastDay, year] = match;
-  return {
-    meetingLabel: label.replace("scheduled for ", ""),
-    // FOMC statements are released at 2:00pm ET on the last day of the meeting.
-    announcementDate: new Date(
-      `${month} ${lastDay ?? firstDay}, ${year} 14:00 GMT-0400`,
-    ).toISOString(),
-  };
+  // Open events end at 11:59pm ET on the decision day.
+  const parts = Object.fromEntries(
+    easternParts
+      .formatToParts(new Date(event.endDate))
+      .map((p) => [p.type, Number(p.value)]),
+  );
+  return meeting(parts.year, parts.month - 1, parts.day);
 }
 
 export async function getNextFedDecision(): Promise<FedDecision> {
@@ -87,12 +127,16 @@ export async function getNextFedDecision(): Promise<FedDecision> {
     closed: "false",
     order: "endDate",
     ascending: "true",
-    limit: "1",
+    limit: "5",
   });
   const res = await fetch(`${GAMMA_API}/events?${params}`);
   if (!res.ok) throw new Error(`Polymarket API responded ${res.status}`);
 
-  const [event] = (await res.json()) as GammaEvent[];
+  // An event can stay open for a while after its markets resolve, so skip to
+  // the first meeting that still has live markets.
+  const event = ((await res.json()) as GammaEvent[]).find((e) =>
+    e.markets.some((m) => !m.closed),
+  );
   if (!event) throw new Error("No open FOMC market found on Polymarket");
 
   const outcomes = event.markets

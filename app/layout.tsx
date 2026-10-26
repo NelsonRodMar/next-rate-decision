@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Next Fed Rate Decision", template: `%s | ${SITE_NAME}` },
   description:
-    "Market-implied outcome of the next US Federal Reserve (FOMC) interest rate decision, from Polymarket.",
+    "Expected outcome of the next US Federal Reserve (FOMC) interest rate decision.",
   applicationName: SITE_NAME,
   keywords: [
     "next fed rate decision",
@@ -26,7 +26,6 @@ export const metadata: Metadata = {
     "fed interest rate",
     "rate cut",
     "rate hike",
-    "Polymarket",
   ],
 };
 

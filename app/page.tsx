@@ -1,34 +1,11 @@
 import type { Metadata } from "next";
+import { Accuracy } from "@/components/accuracy";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
-import { getNextFedDecision, type Direction } from "@/lib/polymarket";
+import { getFedMarketAccuracy } from "@/lib/accuracy";
+import { getNextFedDecision } from "@/lib/polymarket";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
-
-const THEMES: Record<
-  Direction,
-  { text: string; glow: string; badge: string; headline: string; icon: string }
-> = {
-  cut: {
-    text: "from-emerald-500 to-teal-600 dark:from-emerald-300 dark:to-teal-400",
-    glow: "bg-emerald-300/40 dark:bg-emerald-500/20",
-    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-    headline: "Rates are expected to go down",
-    icon: "M12 5v14m0 0-6-6m6 6 6-6",
-  },
-  hold: {
-    text: "from-sky-500 to-indigo-600 dark:from-sky-300 dark:to-indigo-400",
-    glow: "bg-sky-300/40 dark:bg-sky-500/20",
-    badge: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-    headline: "Rates are expected to stay the same",
-    icon: "M5 9h14M5 15h14",
-  },
-  hike: {
-    text: "from-rose-500 to-orange-500 dark:from-rose-300 dark:to-orange-300",
-    glow: "bg-rose-300/40 dark:bg-rose-500/20",
-    badge: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-    headline: "Rates are expected to go up",
-    icon: "M12 19V5m0 0-6 6m6-6 6 6",
-  },
-};
+import { CARD, THEMES } from "@/lib/theme";
 
 const formatAnnouncement = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
@@ -52,7 +29,7 @@ const formatDay = (iso: string) =>
 export async function generateMetadata(): Promise<Metadata> {
   const d = await getNextFedDecision();
   const title = `Next Fed Rate Decision: ${d.implied.label} (${d.meetingLabel} FOMC)`;
-  const description = `Markets expect the Federal Reserve to ${d.implied.summary} at the ${d.meetingLabel} FOMC meeting (${Math.round(d.implied.probability * 100)}% implied probability on Polymarket). Updated every minute.`;
+  const description = `The Federal Reserve is expected to ${d.implied.summary} at the ${d.meetingLabel} FOMC meeting (${Math.round(d.implied.probability * 100)}% probability). Updated every minute.`;
   return {
     title: { absolute: title },
     description,
@@ -69,21 +46,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const d = await getNextFedDecision();
+  const [d, accuracy] = await Promise.all([
+    getNextFedDecision(),
+    // The accuracy section is a nice-to-have: hide it rather than fail the page.
+    getFedMarketAccuracy().catch(() => null),
+  ]);
   const theme = THEMES[d.implied.direction];
 
   const faq = [
     {
       q: "What is the next Fed rate decision?",
-      a: `Prediction markets expect the Federal Reserve to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is the most likely outcome priced on Polymarket's Fed decision market.`,
+      a: `The Federal Reserve is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
     },
     {
       q: "When is the next FOMC meeting?",
-      a: `The next Federal Open Market Committee (FOMC) meeting is ${d.meetingLabel}. The interest rate decision is announced at 2:00 p.m. ET on ${formatDay(d.announcementDate)}, followed by the Fed Chair's press conference.`,
-    },
-    {
-      q: "How is the expected Fed decision calculated?",
-      a: "Polymarket runs a market for each possible outcome of the meeting: a 50+ bps cut, a 25 bps cut, no change, a 25 bps hike or a 50+ bps hike. Traders buy and sell shares in each outcome, and the outcome with the highest price is the decision the market considers most likely. This page refreshes the data every minute.",
+      a: `The next Federal Open Market Committee (FOMC) interest rate decision is announced at 2:00 p.m. ET on ${formatDay(d.announcementDate)}, followed by the Fed Chair's press conference.`,
     },
   ];
 
@@ -95,7 +72,7 @@ export default async function Home() {
         "@id": `${SITE_URL}/#webpage`,
         url: SITE_URL,
         name: "Next Fed Rate Decision",
-        description: `Market-implied outcome of the ${d.meetingLabel} FOMC meeting: ${d.implied.label}.`,
+        description: `Expected outcome of the ${d.meetingLabel} FOMC meeting: ${d.implied.label}.`,
         dateModified: d.updatedAt,
         isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
       },
@@ -112,6 +89,7 @@ export default async function Home() {
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
+      <AutoRefresh />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -214,15 +192,13 @@ export default async function Home() {
 
         <section
           id="learn-more"
-          className="mx-auto grid w-full max-w-5xl scroll-mt-8 gap-4 px-4 pb-16 sm:px-6 md:grid-cols-3"
+          className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
         >
+          {accuracy && <Accuracy data={accuracy} />}
           {faq.map(({ q, a }) => (
-            <article
-              key={q}
-              className="flex flex-col gap-3 rounded-3xl border border-black/5 bg-white/70 p-6 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5"
-            >
-              <h2 className="text-lg font-semibold tracking-tight">{q}</h2>
-              <p className="leading-7 text-zinc-600 dark:text-zinc-400">{a}</p>
+            <article key={q} className={`${CARD} gap-2`}>
+              <h2 className="text-base font-semibold tracking-tight">{q}</h2>
+              <p className="text-sm leading-6 text-zinc-500">{a}</p>
             </article>
           ))}
         </section>
@@ -230,16 +206,7 @@ export default async function Home() {
 
       <footer className="mx-auto flex w-full max-w-5xl flex-col gap-1 border-t border-black/5 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
         <p>
-          Data from{" "}
-          <a
-            href={d.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-foreground"
-          >
-            Polymarket
-          </a>
-          , updated{" "}
+          Updated{" "}
           <time dateTime={d.updatedAt}>
             {new Date(d.updatedAt).toLocaleString("en-US", {
               dateStyle: "medium",

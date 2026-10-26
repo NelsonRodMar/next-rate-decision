@@ -19,7 +19,7 @@ export function Countdown({ target }: { target: string }) {
   if (remaining !== null && remaining <= 0) {
     return (
       <p className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-        The decision is out. New markets will appear shortly.
+        The decision is out. The next meeting will appear shortly.
       </p>
     );
   }
