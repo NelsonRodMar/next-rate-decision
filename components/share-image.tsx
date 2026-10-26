@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { FlagImage } from "@/components/flag";
 import { BANKS, type BankId } from "@/lib/banks";
 import { getNextDecision, type Direction } from "@/lib/polymarket";
 
@@ -28,7 +29,17 @@ export async function shareImage(bankId: BankId) {
           background: "#ffffff",
         }}
       >
-        <div style={{ fontSize: 36, letterSpacing: 6, color: "#71717a" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 20,
+            fontSize: 36,
+            letterSpacing: 6,
+            color: "#71717a",
+          }}
+        >
+          <FlagImage code={bank.flag} width={66} />
           {`NEXT ${bank.shortName.toUpperCase()} RATE DECISION`}
         </div>
         <div

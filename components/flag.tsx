@@ -93,3 +93,25 @@ export function Flag({ code, className = "" }: { code: FlagCode; className?: str
     </svg>
   );
 }
+
+// The same flag for generated images (share images), styled inline rather than with
+// classes, with a thin outline so white flags stand out on white.
+export function FlagImage({ code, width }: { code: FlagCode; width: number }) {
+  const height = (width * 2) / 3;
+  return (
+    <div
+      style={{
+        display: "flex",
+        width: width + 4,
+        height: height + 4,
+        border: "2px solid #e4e4e7",
+        borderRadius: 8,
+        overflow: "hidden",
+      }}
+    >
+      <svg viewBox="0 0 30 20" width={width} height={height}>
+        {FLAGS[code]}
+      </svg>
+    </div>
+  );
+}
