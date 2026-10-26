@@ -5,9 +5,9 @@ import { getBojCalendar } from "@/lib/calendars/boj";
 import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
 import { getRbaCalendar } from "@/lib/calendars/rba";
+import type { FlagCode } from "@/lib/flags";
 
 export type BankId = "fed" | "boe" | "ecb" | "boj" | "rba" | "boc";
-export type FlagCode = "us" | "gb" | "eu" | "jp" | "au" | "ca";
 
 export type Bank = {
   id: BankId;

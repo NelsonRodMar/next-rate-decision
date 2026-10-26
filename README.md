@@ -4,7 +4,7 @@
 
 # Next Rate Decision
 
-**See where interest rates are heading at the next central bank meetings, live.**
+**See where interest rates are heading at the next central bank meetings.**
 
 [Website](https://www.nextratedecision.com) · [Follow on X](https://x.com/NxtRateDecision)
 
@@ -135,7 +135,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
 | `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
 | `components/decisions-strip.tsx`, `components/carousel.tsx` | The upcoming-decisions carousel |
-| `components/flag.tsx` | Inline SVG flags |
+| `lib/flags.ts`, `components/flag.tsx` | Flag shapes (plain data, also used by the banner script) and their SVG components |
 | `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
 
@@ -143,7 +143,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
 2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Include past meetings if the bank publishes them, so the track record shows official dates.
-3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add it to `components/flag.tsx`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
+3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 
 The carousel and the sitemap pick it up automatically.
