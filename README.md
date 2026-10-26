@@ -24,7 +24,7 @@
 
 ## Features
 
-- **Several central banks.** The US Federal Reserve on the home page and the Bank of England at `/boe`, with a switch in the header.
+- **Several central banks.** The US Federal Reserve on the home page and the Bank of England at `/boe`. A strip under the header lists every bank's next decision in date order and links to each page.
 - **The expected decision at a glance.** Cut, hold or hike, with its probability, from live Polymarket prices refreshed every minute.
 - **Countdown to the announcement.** In each bank's own time zone (2:00 p.m. ET for the Fed, 12:00 p.m. UK time for the Bank of England), correct across daylight saving time.
 - **Official meeting dates.** Meetings are labeled the way each bank's calendar lists them: the [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) (*October 27-28, 2026*) and the [MPC dates](https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates) (*November 5, 2026*).
@@ -108,7 +108,7 @@ npm run dev            # http://localhost:3000
 | `lib/accuracy.ts` | Scores the last 15 meetings at each horizon |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
-| `components/` | Countdown, track record, bank switch, share image, logo and the client auto-refresh |
+| `components/` | Countdown, track record, upcoming-decisions strip, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
 
 ## Adding a central bank
@@ -118,7 +118,7 @@ npm run dev            # http://localhost:3000
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, committee, time zone, announcement time, Polymarket series and calendar.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 
-The header switch and the sitemap pick it up automatically.
+The upcoming-decisions strip and the sitemap pick it up automatically.
 
 ## Brand
 

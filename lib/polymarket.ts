@@ -36,6 +36,7 @@ type Bucket = {
 export type Decision = {
   bankId: BankId;
   meetingLabel: string; // dates from the bank's calendar, e.g. "October 27-28, 2026"
+  meetingShortLabel: string; // "Oct 27-28, 2026"
   announcementDate: string; // ISO, when the decision is released
   implied: Bucket & { probability: number };
   url: string;
@@ -102,9 +103,9 @@ function decisionDate(bank: Bank, event: GammaEvent) {
 }
 
 // Formats a decision day the way the bank's calendar would, e.g. "November 5, 2026".
-const dayLabel = (bank: Bank, iso: string) =>
+const dayLabel = (bank: Bank, iso: string, month: "long" | "short" = "long") =>
   new Date(iso).toLocaleDateString("en-US", {
-    month: "long",
+    month,
     day: "numeric",
     year: "numeric",
     timeZone: bank.timeZone,
@@ -150,6 +151,7 @@ export async function getNextDecision(bankId: BankId): Promise<Decision> {
   return {
     bankId,
     meetingLabel: meeting?.label ?? dayLabel(bank, announcementDate),
+    meetingShortLabel: meeting?.shortLabel ?? dayLabel(bank, announcementDate, "short"),
     announcementDate,
     implied: { ...top.bucket, probability: top.price / total },
     url: polymarketEventUrl(event.slug),

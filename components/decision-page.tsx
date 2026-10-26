@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Accuracy } from "@/components/accuracy";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { BankSwitcher } from "@/components/bank-switcher";
 import { Countdown } from "@/components/countdown";
+import { DecisionsStrip } from "@/components/decisions-strip";
 import { Logo } from "@/components/logo";
 import { getAccuracy } from "@/lib/accuracy";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
@@ -118,12 +118,11 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         }}
       />
 
-      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-5 sm:px-6">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <span className="flex items-center gap-2 font-semibold tracking-tight">
           <Logo className="h-8 w-8" />
           {SITE_NAME}
         </span>
-        <BankSwitcher current={bankId} />
         <a
           href={d.url}
           target="_blank"
@@ -137,9 +136,10 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           Live from Polymarket
         </a>
       </header>
+      <DecisionsStrip current={bankId} />
 
       <main className="flex flex-1 flex-col">
-        <section className="relative flex min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+        <section className="relative flex min-h-[calc(100svh-7.75rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
           {/* Soft background glow tinted by the expected decision */}
           <div
             aria-hidden
