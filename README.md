@@ -162,7 +162,7 @@ The carousel and the sitemap pick it up automatically.
 | `public/brand/avatar.png` | Social profile picture, 400×400 |
 | `public/brand/banner.png` | Social header, 1500×500 |
 
-The header logo (`components/logo.tsx`) draws the same shapes inline so it can adapt to dark mode.
+The header logo (`components/logo.tsx`) draws the same shapes inline, with a faint outline in dark mode so the tile's edge stays visible.
 
 ---
 
