@@ -61,7 +61,7 @@ export default async function Home() {
     },
     {
       q: "When is the next FOMC meeting?",
-      a: `The next Federal Open Market Committee (FOMC) interest rate decision is announced at 2:00 p.m. ET on ${formatDay(d.announcementDate)}, followed by the Fed Chair's press conference.`,
+      a: `The next Federal Open Market Committee (FOMC) meeting is ${d.meetingLabel}. The interest rate decision is announced at 2:00 p.m. ET on ${formatDay(d.announcementDate)}, followed by the Fed Chair's press conference.`,
     },
   ];
 

@@ -1,8 +1,12 @@
 import { cacheLife } from "next/cache";
+import { findMeeting, getFomcCalendar } from "@/lib/fed-calendar";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
-// Referral code for the link visitors follow to polymarket.com, never sent to the APIs.
+// Referral code for links visitors follow to polymarket.com, never sent to the APIs.
 const AFFILIATE_CODE = "nextratedecision";
+
+export const polymarketEventUrl = (slug: string) =>
+  `https://polymarket.com/event/${slug}?via=${AFFILIATE_CODE}`;
 
 // Only the Gamma API fields we read.
 type GammaMarket = {
@@ -28,7 +32,7 @@ type Bucket = {
 };
 
 export type FedDecision = {
-  meetingLabel: string; // decision day, e.g. "October 28, 2026"
+  meetingLabel: string; // dates from the Fed calendar, e.g. "October 27-28, 2026"
   announcementDate: string; // ISO, when the FOMC statement is released
   implied: Bucket & { probability: number };
   url: string;
@@ -95,7 +99,7 @@ function easternTime(year: number, month: number, day: number, hour: number) {
 }
 
 // FOMC statements are released at 2:00pm ET on the last day of the meeting.
-function meeting(year: number, month: number, day: number) {
+export function fomcMeeting(year: number, month: number, day: number) {
   return {
     meetingLabel: `${MONTHS[month]} ${day}, ${year}`,
     announcementDate: easternTime(year, month, day, 14).toISOString(),
@@ -103,21 +107,26 @@ function meeting(year: number, month: number, day: number) {
 }
 
 // Event descriptions read "...meeting scheduled for October 27-28, 2026 ...".
-function parseMeeting(event: GammaEvent) {
-  const match = event.description.match(
+// The decision is announced on the meeting's last day.
+export function meetingFromDescription(description: string) {
+  const match = description.match(
     /scheduled for ([A-Z][a-z]+) (\d{1,2})(?:-(\d{1,2}))?, (\d{4})/,
   );
-  if (match && MONTHS.includes(match[1])) {
-    const [, month, firstDay, lastDay, year] = match;
-    return meeting(Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
-  }
+  if (!match || !MONTHS.includes(match[1])) return null;
+  const [, month, firstDay, lastDay, year] = match;
+  return fomcMeeting(Number(year), MONTHS.indexOf(month), Number(lastDay ?? firstDay));
+}
+
+function parseMeeting(event: GammaEvent) {
+  const parsed = meetingFromDescription(event.description);
+  if (parsed) return parsed;
   // Open events end at 11:59pm ET on the decision day.
   const parts = Object.fromEntries(
     easternParts
       .formatToParts(new Date(event.endDate))
       .map((p) => [p.type, Number(p.value)]),
   );
-  return meeting(parts.year, parts.month - 1, parts.day);
+  return fomcMeeting(parts.year, parts.month - 1, parts.day);
 }
 
 export async function getNextFedDecision(): Promise<FedDecision> {
@@ -151,10 +160,16 @@ export async function getNextFedDecision(): Promise<FedDecision> {
   // The implied decision is the outcome with the highest YES price.
   const top = outcomes.reduce((best, o) => (o.price > best.price ? o : best));
 
+  const meeting = parseMeeting(event);
+  // Show the meeting as the Fed lists it; the decision day if its site is unreachable.
+  const calendar = await getFomcCalendar().catch(() => []);
+  const fedMeeting = findMeeting(calendar, meeting.announcementDate);
+  if (fedMeeting) meeting.meetingLabel = fedMeeting.label;
+
   return {
-    ...parseMeeting(event),
+    ...meeting,
     implied: { ...top.bucket, probability: top.price / total },
-    url: `https://polymarket.com/event/${event.slug}?via=${AFFILIATE_CODE}`,
+    url: polymarketEventUrl(event.slug),
     updatedAt: new Date().toISOString(),
   };
 }

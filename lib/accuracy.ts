@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import type { Direction } from "@/lib/polymarket";
+import { findMeeting, getFomcCalendar, type FomcMeeting } from "@/lib/fed-calendar";
+import {
+  fomcMeeting,
+  meetingFromDescription,
+  polymarketEventUrl,
+  type Direction,
+} from "@/lib/polymarket";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
 const CLOB_API = "https://clob.polymarket.com";
@@ -18,14 +24,22 @@ type GammaMarket = {
   closedTime?: string; // e.g. "2026-09-16 20:02:43+00"
 };
 
-type GammaEvent = { title: string; markets: GammaMarket[] };
+type GammaEvent = {
+  slug: string;
+  title: string;
+  description: string;
+  endDate: string;
+  markets: GammaMarket[];
+};
 
 type PricePoint = { t: number; p: number };
 
 export type Meeting = {
-  resolvedAt: string; // ISO
+  decidedAt: string; // ISO, when the Fed announced the decision
+  meetingLabel: string; // dates from the Fed calendar, e.g. "Sep 15-16, 2026"
   label: string; // e.g. "Cut 25 bps"
   direction: Direction;
+  url: string; // the meeting's market on Polymarket
 };
 
 export type Miss = Meeting & { horizon: string; predicted: string };
@@ -50,6 +64,29 @@ function describe(title: string): { label: string; direction: Direction } | null
 
 const parseClosedTime = (s: string) =>
   new Date(s.replace(" ", "T").replace(/\+00$/, "Z")).getTime() / 1000;
+
+// Markets can resolve days after the meeting, so date each one by its decision day.
+// Older descriptions omit the meeting dates; their endDate falls on the decision day in UTC.
+function decisionDate(event: GammaEvent) {
+  const fromDescription = meetingFromDescription(event.description);
+  if (fromDescription) return fromDescription.announcementDate;
+  const end = new Date(event.endDate);
+  return fomcMeeting(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    .announcementDate;
+}
+
+// The Fed's own dates for the meeting; the decision day if the calendar has no match.
+function meetingLabel(decidedAt: string, calendar: FomcMeeting[]) {
+  return (
+    findMeeting(calendar, decidedAt)?.shortLabel ??
+    new Date(decidedAt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "America/New_York",
+    })
+  );
+}
 
 async function getResolvedFedEvents() {
   const events: GammaEvent[] = [];
@@ -85,7 +122,11 @@ export async function getFedMarketAccuracy(): Promise<Accuracy> {
   "use cache";
   cacheLife("days");
 
-  const events = await getResolvedFedEvents();
+  const [events, calendar] = await Promise.all([
+    getResolvedFedEvents(),
+    // Labels fall back to the decision day if the Fed's site is unreachable.
+    getFomcCalendar().catch(() => []),
+  ]);
   const scored = await Promise.all(
     events.map(async (event) => {
       const markets = event.markets.filter((m) => m.closedTime);
@@ -118,8 +159,14 @@ export async function getFedMarketAccuracy(): Promise<Accuracy> {
         return leader?.title ?? null; // null: market didn't exist yet
       });
 
+      const decidedAt = decisionDate(event);
       return {
-        meeting: { resolvedAt: new Date(resolvedAt * 1000).toISOString(), ...result },
+        meeting: {
+          decidedAt,
+          meetingLabel: meetingLabel(decidedAt, calendar),
+          ...result,
+          url: polymarketEventUrl(event.slug),
+        },
         winnerTitle: winner.groupItemTitle,
         calls,
       };
@@ -128,7 +175,7 @@ export async function getFedMarketAccuracy(): Promise<Accuracy> {
 
   const valid = scored
     .filter((s) => s !== null)
-    .sort((a, b) => a.meeting.resolvedAt.localeCompare(b.meeting.resolvedAt));
+    .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
 
   return {
     horizons: HORIZONS.map(({ label }, i) => {

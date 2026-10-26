@@ -8,14 +8,6 @@ const formatMonth = (iso: string) =>
     timeZone: "America/New_York",
   });
 
-const formatDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/New_York",
-  });
-
 export function Accuracy({ data }: { data: AccuracyData }) {
   const { horizons, meetings, misses } = data;
   if (meetings.length === 0) return null;
@@ -57,11 +49,13 @@ export function Accuracy({ data }: { data: AccuracyData }) {
         </p>
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label="Past Fed decisions">
           {meetings.map((m) => (
-            <li key={m.resolvedAt} className="group relative">
-              <span
-                tabIndex={0}
-                aria-label={`${formatDay(m.resolvedAt)}: ${m.label}`}
-                className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
+            <li key={m.decidedAt} className="group relative">
+              <a
+                href={m.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${m.meetingLabel} meeting: ${m.label}. View this market on Polymarket`}
+                className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -75,12 +69,12 @@ export function Accuracy({ data }: { data: AccuracyData }) {
                 >
                   <path d={THEMES[m.direction].icon} />
                 </svg>
-              </span>
+              </a>
               <span
                 role="tooltip"
                 className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-xs text-background opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100"
               >
-                {formatDay(m.resolvedAt)} · {m.label}
+                {m.meetingLabel} · {m.label} ↗
               </span>
             </li>
           ))}
@@ -98,7 +92,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
           : misses
               .map(
                 (m) =>
-                  `${m.horizon[0].toUpperCase()}${m.horizon.slice(1)} the ${formatMonth(m.resolvedAt)} meeting, the favorite was ${m.predicted}; the Fed went with ${m.label}.`,
+                  `${m.horizon[0].toUpperCase()}${m.horizon.slice(1)} the ${formatMonth(m.decidedAt)} meeting, the favorite was ${m.predicted}; the Fed went with ${m.label}.`,
               )
               .join(" ")}
       </p>
