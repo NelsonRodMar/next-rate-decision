@@ -57,6 +57,9 @@ export type Accuracy = {
 // Bucket titles changed over time ("No Change", "25+ bps increase", "75+ bps decrease"...).
 function describe(title: string): { label: string; direction: Direction } | null {
   if (/no change/i.test(title)) return { label: "Hold", direction: "hold" };
+  // Direction-only markets: "Increase" / "Decrease".
+  if (/^increase$/i.test(title)) return { label: "Hike", direction: "hike" };
+  if (/^decrease$/i.test(title)) return { label: "Cut", direction: "cut" };
   const match = title.match(/(\d+\+?) bps (decrease|increase)/i);
   if (!match) return null;
   const cut = match[2].toLowerCase() === "decrease";

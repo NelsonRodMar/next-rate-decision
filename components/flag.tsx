@@ -41,6 +41,27 @@ const FLAGS: Record<FlagCode, ReactNode> = {
       })}
     </>
   ),
+  au: (
+    <>
+      <rect width="30" height="20" fill="#012169" />
+      {/* Union Jack in the canton */}
+      <path d="M0 0 15 10M15 0 0 10" stroke="#fff" strokeWidth="2" />
+      <path d="M0 0 15 10M15 0 0 10" stroke="#c8102e" strokeWidth="0.7" />
+      <path d="M7.5 0v10M0 5h15" stroke="#fff" strokeWidth="3" />
+      <path d="M7.5 0v10M0 5h15" stroke="#c8102e" strokeWidth="1.7" />
+      {/* Commonwealth Star and Southern Cross */}
+      <circle cx="7.5" cy="15" r="1.6" fill="#fff" />
+      {[
+        [22.5, 4],
+        [19, 9],
+        [26, 8.5],
+        [22.5, 16],
+        [24, 11.5],
+      ].map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={cx === 24 ? 0.6 : 1} fill="#fff" />
+      ))}
+    </>
+  ),
   jp: (
     <>
       <rect width="30" height="20" fill="#fff" />

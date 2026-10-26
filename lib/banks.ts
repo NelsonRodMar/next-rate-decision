@@ -3,9 +3,10 @@ import { getBoeCalendar } from "@/lib/calendars/boe";
 import { getBojCalendar } from "@/lib/calendars/boj";
 import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
+import { getRbaCalendar } from "@/lib/calendars/rba";
 
-export type BankId = "fed" | "boe" | "ecb" | "boj";
-export type FlagCode = "us" | "gb" | "eu" | "jp";
+export type BankId = "fed" | "boe" | "ecb" | "boj" | "rba";
+export type FlagCode = "us" | "gb" | "eu" | "jp" | "au";
 
 export type Bank = {
   id: BankId;
@@ -150,10 +151,42 @@ export const BANKS: Record<BankId, Bank> = {
     },
     calendar: getBojCalendar,
   },
+  rba: {
+    id: "rba",
+    path: "/rba",
+    name: "Reserve Bank of Australia",
+    article: "the",
+    shortName: "RBA",
+    flag: "au",
+    committee: "RBA",
+    meetingPhrase: "Reserve Bank of Australia Monetary Policy Board meeting",
+    timeZone: "Australia/Sydney",
+    timeZoneLabel: "Sydney time",
+    announcement: { hour: 14, minute: 30 },
+    alongside: "followed by the Governor's press conference an hour later",
+    keywords: [
+      "next rba rate decision",
+      "rba rate decision",
+      "rba meeting",
+      "australia cash rate",
+    ],
+    faq: [
+      {
+        q: "Which RBA interest rate does this forecast refer to?",
+        a: "The cash rate target, the Reserve Bank of Australia's policy rate.",
+      },
+    ],
+    polymarket: {
+      seriesSlug: "reserve-bank-of-australia-decision",
+      history: [{ series_slug: "reserve-bank-of-australia-decision" }, { tag_slug: "rba" }],
+      title: /^reserve bank of australia decision in/i,
+    },
+    calendar: getRbaCalendar,
+  },
 };
 
 // Order of the upcoming-decisions strip when dates tie.
-export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj];
+export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj, BANKS.rba];
 
 // "The Federal Reserve", "The Bank of England".
 export const subject = (bank: Bank) =>

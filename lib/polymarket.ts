@@ -69,6 +69,10 @@ const BUCKETS: Record<string, Bucket> = {
     direction: "hike",
     summary: "raise interest rates by 50 basis points or more",
   },
+  // Some markets only ask for the direction (the RBA's early 2026 markets).
+  Decrease: { label: "Cut", direction: "cut", summary: "cut interest rates" },
+  "No Change": { label: "Hold", direction: "hold", summary: "hold interest rates steady" },
+  Increase: { label: "Hike", direction: "hike", summary: "raise interest rates" },
 };
 
 // When a bank announces the decision on a given day (month is 0-based).
