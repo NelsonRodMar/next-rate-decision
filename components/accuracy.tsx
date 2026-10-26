@@ -1,32 +1,27 @@
-import type { Accuracy as AccuracyData, Miss } from "@/lib/accuracy";
+"use client";
+
+import { useState } from "react";
+import type { Accuracy as AccuracyData } from "@/lib/accuracy";
 import { CARD, THEMES } from "@/lib/theme";
 
-// "Favored Hold 1 month and 1 week before", or "Favored Hold 1 month before, Cut 1 day before".
-function describeMisses(misses: Miss[]) {
-  const byOutcome = new Map<string, string[]>();
-  for (const { predicted, horizon } of misses) {
-    byOutcome.set(predicted, [...(byOutcome.get(predicted) ?? []), horizon.replace(/ before$/, "")]);
-  }
-  const parts = [...byOutcome].map(
-    ([outcome, when]) => `${outcome} ${when.join(" and ")} before`,
-  );
-  return `Favored ${parts.join(", ")}`;
-}
-
-// A small marker on decisions where the favorite missed at some horizon.
+// A small marker on decisions where the favorite missed at the selected horizon.
 const MISS_DOT = "rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900";
 
 export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: string }) {
   const { horizons, meetings, misses } = data;
+  // The longest horizon first: it has the most misses to show.
+  const [selected, setSelected] = useState(horizons[0]?.label);
   if (meetings.length === 0) return null;
 
-  const missesByMeeting = Map.groupBy(misses, (m) => m.decidedAt);
+  const horizon = horizons.find((h) => h.label === selected) ?? horizons[0];
+  // The outcome the favorite pointed to, for each meeting it missed at this horizon.
+  const missed = new Map(
+    misses.filter((m) => m.horizon === horizon.label).map((m) => [m.decidedAt, m.predicted]),
+  );
+  const when = `${horizon.label[0].toUpperCase()}${horizon.label.slice(1)}`; // "1 month before"
 
   return (
-    <section
-      aria-labelledby="accuracy-heading"
-      className={`${CARD} gap-5`}
-    >
+    <section aria-labelledby="accuracy-heading" className={`${CARD} gap-5`}>
       <div className="flex flex-col gap-1">
         <h2 id="accuracy-heading" className="text-base font-semibold tracking-tight">
           How accurate are the information?
@@ -36,22 +31,30 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
         </p>
       </div>
 
-      <dl className="grid w-full grid-cols-3 gap-2 sm:gap-3">
+      <div
+        role="radiogroup"
+        aria-label="How long before each decision"
+        className="grid w-full grid-cols-3 gap-2 sm:gap-3"
+      >
         {horizons.map(({ label, correct, total }) => (
-          <div
+          <button
             key={label}
-            className="flex flex-col items-center gap-0.5 rounded-2xl bg-zinc-50 px-2 py-3 dark:bg-white/5"
+            type="button"
+            role="radio"
+            aria-checked={label === horizon.label}
+            onClick={() => setSelected(label)}
+            className="flex flex-col items-center gap-0.5 rounded-2xl bg-zinc-50 px-2 py-3 ring-1 ring-transparent transition hover:bg-zinc-100 aria-checked:bg-zinc-100 aria-checked:ring-black/10 dark:bg-white/5 dark:hover:bg-white/10 dark:aria-checked:bg-white/10 dark:aria-checked:ring-white/20"
           >
-            <dt className="order-2 text-xs text-muted">{label}</dt>
-            <dd className="order-1 text-3xl font-semibold tracking-tight">
+            <span className="text-3xl font-semibold tracking-tight">
               {total ? Math.round((correct / total) * 100) : 0}%
-            </dd>
-            <dd className="order-3 text-[11px] text-muted">
+            </span>
+            <span className="text-xs text-muted">{label}</span>
+            <span className="text-[11px] text-muted">
               {correct} of {total}
-            </dd>
-          </div>
+            </span>
+          </button>
         ))}
-      </dl>
+      </div>
 
       <div className="flex w-full flex-col gap-2">
         <p className="text-sm text-muted">
@@ -59,15 +62,15 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
         </p>
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Past ${bankName} decisions`}>
           {meetings.map((m) => {
-            const missed = missesByMeeting.get(m.decidedAt);
-            const missNote = missed && describeMisses(missed);
+            const predicted = missed.get(m.decidedAt);
+            const missNote = predicted && `Favored ${predicted} ${horizon.label}`;
             return (
               <li key={m.decidedAt} className="group relative">
                 <a
                   href={m.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The favorite missed: it ${missNote.replace("Favored", "favored")}.` : ""} View this market on Polymarket`}
+                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The favorite missed: it favored ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
                   className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
                 >
                   <svg
@@ -83,8 +86,11 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
                     <path d={THEMES[m.direction].icon} />
                   </svg>
                 </a>
-                {missed && (
-                  <span aria-hidden className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 ${MISS_DOT}`} />
+                {predicted && (
+                  <span
+                    aria-hidden
+                    className={`pointer-events-none absolute -right-0.5 -top-0.5 h-2 w-2 ${MISS_DOT}`}
+                  />
                 )}
                 <span
                   role="tooltip"
@@ -106,14 +112,13 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
         </div>
       </div>
 
-      <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
-        {missesByMeeting.size === 0 ? (
-          "The favorite matched the decision every time."
+      <p aria-live="polite" className="flex items-center justify-center gap-1.5 text-xs text-muted">
+        {missed.size === 0 ? (
+          `${when}, the favorite matched every decision.`
         ) : (
           <>
             <span aria-hidden className={`h-2 w-2 shrink-0 ${MISS_DOT}`} />
-            The favorite missed before {missesByMeeting.size} of {meetings.length} meetings.
-            Point at one for details.
+            {when}, the favorite missed {missed.size} of {horizon.total} meetings.
           </>
         )}
       </p>
