@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
 import { DecisionsStrip } from "@/components/decisions-strip";
@@ -8,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { getAccuracy } from "@/lib/accuracy";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { getNextDecision } from "@/lib/polymarket";
+import { reminderLinks } from "@/lib/reminder";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
 
@@ -193,7 +195,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             </p>
           </div>
 
-          <div className="flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
+          <div className="relative z-10 flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
             <Countdown
               target={d.announcementDate}
               approximate={bank.announcement.approximate}
@@ -201,6 +203,10 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             <p className="text-sm text-muted">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
+            <AddToCalendar
+              links={reminderLinks(bank, d)}
+              file={`${bank.id}-rate-decision.ics`}
+            />
           </div>
 
           <a
