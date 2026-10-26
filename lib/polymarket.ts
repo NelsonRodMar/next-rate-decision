@@ -1,6 +1,8 @@
 import { cacheLife } from "next/cache";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
+// Referral code for the link visitors follow to polymarket.com, never sent to the APIs.
+const AFFILIATE_CODE = "nextratedecision";
 
 // Only the Gamma API fields we read.
 type GammaMarket = {
@@ -152,7 +154,7 @@ export async function getNextFedDecision(): Promise<FedDecision> {
   return {
     ...parseMeeting(event),
     implied: { ...top.bucket, probability: top.price / total },
-    url: `https://polymarket.com/event/${event.slug}`,
+    url: `https://polymarket.com/event/${event.slug}?via=${AFFILIATE_CODE}`,
     updatedAt: new Date().toISOString(),
   };
 }

@@ -30,8 +30,7 @@ export function Accuracy({ data }: { data: AccuracyData }) {
           How accurate are the information?
         </h2>
         <p className="text-sm text-muted">
-          Based on previous data how often the favorite outcome matched the actual decision, over
-          the last {meetings.length} Fed meetings
+          Based on previous data, the accuracy is:
         </p>
       </div>
 
@@ -53,6 +52,9 @@ export function Accuracy({ data }: { data: AccuracyData }) {
       </dl>
 
       <div className="flex w-full flex-col gap-2">
+        <p className="text-sm text-muted">
+          The {meetings.length} previous decisions were:
+        </p>
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label="Past Fed decisions">
           {meetings.map((m) => (
             <li key={m.resolvedAt} className="group relative">
@@ -83,14 +85,10 @@ export function Accuracy({ data }: { data: AccuracyData }) {
             </li>
           ))}
         </ol>
-        <div className="flex justify-between text-[11px] text-muted">
-          <span>{formatMonth(meetings[0].resolvedAt)}</span>
-          <span className="flex gap-3">
-            <span>↓ Cut</span>
-            <span>= Hold</span>
-            <span>↑ Hike</span>
-          </span>
-          <span>{formatMonth(meetings[meetings.length - 1].resolvedAt)}</span>
+        <div className="flex justify-center gap-3 text-[11px] text-muted">
+          <span>↓ Cut</span>
+          <span>= Hold</span>
+          <span>↑ Hike</span>
         </div>
       </div>
 
