@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Tailwind v4 gives buttons the default arrow cursor; show the hand like links do. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 :root {
   --background: #fafaf9;
   --foreground: #171717;
