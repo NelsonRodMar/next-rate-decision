@@ -1,4 +1,6 @@
 export const SITE_NAME = "Next Rate Decision";
+export const X_HANDLE = "NxtRateDecision";
+export const X_URL = `https://x.com/${X_HANDLE}`;
 
 // Set NEXT_PUBLIC_SITE_URL to the production domain (e.g. https://nextratedecision.com).
 export const SITE_URL =

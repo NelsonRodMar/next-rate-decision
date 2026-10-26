@@ -5,7 +5,7 @@ import { Countdown } from "@/components/countdown";
 import { Logo } from "@/components/logo";
 import { getFedMarketAccuracy } from "@/lib/accuracy";
 import { getNextFedDecision } from "@/lib/polymarket";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
 
 const formatAnnouncement = (iso: string) =>
@@ -42,7 +42,12 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: "summary_large_image",
+      site: `@${X_HANDLE}`,
+      title,
+      description,
+    },
   };
 }
 
@@ -75,7 +80,7 @@ export default async function Home() {
         name: "Next Fed Rate Decision",
         description: `Expected outcome of the ${d.meetingLabel} FOMC meeting: ${d.implied.label}.`,
         dateModified: d.updatedAt,
-        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, sameAs: [X_URL] },
       },
       {
         "@type": "FAQPage",
@@ -203,7 +208,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-1 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
+      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
         <p>
           Updated{" "}
           <time dateTime={d.updatedAt}>
@@ -216,7 +221,20 @@ export default async function Home() {
           </time>
           .
         </p>
-        <p>Not financial advice.</p>
+        <div className="flex items-center gap-4">
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 transition hover:text-foreground"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            Follow us on X
+          </a>
+          <p>Not financial advice.</p>
+        </div>
       </footer>
     </div>
   );
