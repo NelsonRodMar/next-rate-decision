@@ -10,6 +10,9 @@ import {
 const GAMMA_API = "https://gamma-api.polymarket.com";
 const CLOB_API = "https://clob.polymarket.com";
 
+// Score and show only the most recent meetings, so the section keeps a fixed size.
+const MAX_MEETINGS = 15;
+
 // Same snapshot horizons as https://polymarket.com/accuracy.
 const HORIZONS = [
   { label: "1 month before", seconds: 30 * 86_400 },
@@ -175,7 +178,8 @@ export async function getFedMarketAccuracy(): Promise<Accuracy> {
 
   const valid = scored
     .filter((s) => s !== null)
-    .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
+    .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt))
+    .slice(-MAX_MEETINGS);
 
   return {
     horizons: HORIZONS.map(({ label }, i) => {
