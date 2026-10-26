@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Accuracy } from "@/components/accuracy";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
+import { Logo } from "@/components/logo";
 import { getFedMarketAccuracy } from "@/lib/accuracy";
 import { getNextFedDecision } from "@/lib/polymarket";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -99,9 +100,7 @@ export default async function Home() {
 
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
         <span className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-foreground text-sm text-background">
-            %
-          </span>
+          <Logo className="h-8 w-8" />
           {SITE_NAME}
         </span>
         <a

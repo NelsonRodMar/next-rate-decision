@@ -12,10 +12,6 @@ No API keys or database needed: all data comes from Polymarket's public Gamma an
 
 ## Deploy on Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&project-name=next-rate-decision)
-
-Or manually:
-
 1. Push this repository to GitHub, GitLab or Bitbucket.
 2. In Vercel, click **Add New… → Project** and import the repository. The Next.js preset is detected automatically; keep the default build settings.
 3. *(Optional)* Once you attach a custom domain, set `NEXT_PUBLIC_SITE_URL` (for example `https://nextratedecision.com`) under **Settings → Environment Variables** and redeploy. Without it, the site uses the project's `*.vercel.app` production domain for canonical links, Open Graph tags and the sitemap.
@@ -58,6 +54,20 @@ npm run lint    # ESLint
 | `app/page.tsx` | The page, metadata and JSON-LD |
 | `app/opengraph-image.tsx` | Social share image |
 | `components/` | Countdown, accuracy section and the client auto-refresh |
+
+## Logo and brand assets
+
+`public/brand/logo.svg` is the source of the logo. After changing it, run `npm run brand` to regenerate:
+
+| File | Use |
+| --- | --- |
+| `app/icon.svg`, `app/favicon.ico` | Browser tab icon |
+| `app/apple-icon.png` | iOS home screen |
+| `public/icon-192.png`, `public/icon-512.png` | Web app manifest (Android, installable app) |
+| `public/brand/avatar.png` | Social profile picture (400×400) |
+| `public/brand/banner.png` | Social header image (1500×500) |
+
+The header logo (`components/logo.tsx`) and the Open Graph image draw the same shapes inline.
 
 Built with Next.js 16, React 19 and Tailwind CSS 4.
 
