@@ -203,10 +203,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             <p className="text-sm text-muted">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
-            <AddToCalendar
-              links={reminderLinks(bank, d)}
-              file={`${bank.id}-rate-decision.ics`}
-            />
+            <AddToCalendar links={reminderLinks(bank, d)} />
           </div>
 
           <a

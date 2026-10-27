@@ -8,7 +8,7 @@ const ITEM =
 
 // A "Remind me" pill that opens a small menu of calendars to add the decision to.
 // Clicking outside or pressing Escape closes it.
-export function AddToCalendar({ links, file }: { links: ReminderLinks; file: string }) {
+export function AddToCalendar({ links }: { links: ReminderLinks }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -35,7 +35,7 @@ export function AddToCalendar({ links, file }: { links: ReminderLinks; file: str
   const options = [
     { name: "Google Calendar", href: links.google, external: true },
     { name: "Outlook", href: links.outlook, external: true },
-    { name: "Apple Calendar & others (.ics)", href: links.ics, download: file },
+    { name: "Apple Calendar & others (.ics)", href: links.ics, external: false },
   ];
 
   return (
@@ -68,11 +68,11 @@ export function AddToCalendar({ links, file }: { links: ReminderLinks; file: str
           id={menu}
           className="absolute left-1/2 top-full z-20 mt-2 flex -translate-x-1/2 flex-col rounded-2xl border border-black/5 bg-white p-1.5 text-sm shadow-lg dark:border-white/10 dark:bg-zinc-900"
         >
-          {options.map(({ name, href, external, download }) => (
+          {options.map(({ name, href, external }) => (
             <li key={name}>
               <a
                 href={href}
-                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : { download })}
+                {...(external && { target: "_blank", rel: "noopener noreferrer" })}
                 onClick={() => setOpen(false)}
                 className={ITEM}
               >
