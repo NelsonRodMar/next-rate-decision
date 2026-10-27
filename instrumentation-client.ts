@@ -29,10 +29,21 @@ if (key && analyticsAllowed()) {
     respect_dnt: true,
   });
 
-  // Window, not document: by then a carousel swipe has stopped its click (see
-  // components/carousel.tsx), so a swipe isn't counted as a bank click.
+  // The clicked element is read as the click starts: by the time it bubbles up, React
+  // may have re-rendered it (the Remind me button drops data-track once open).
+  const clicks = new WeakMap<Event, { event: string; props: Record<string, string> }>();
+  window.addEventListener(
+    "click",
+    (e) => {
+      const el = (e.target as Element | null)?.closest<HTMLElement>("[data-track]");
+      if (el?.dataset.track) clicks.set(e, { event: el.dataset.track, props: trackedProperties(el) });
+    },
+    { capture: true },
+  );
+  // It is sent once the click reaches the window: a carousel swipe stops its click
+  // before that (see components/carousel.tsx), so it isn't counted as a bank click.
   window.addEventListener("click", (e) => {
-    const el = (e.target as Element | null)?.closest<HTMLElement>("[data-track]");
-    if (el?.dataset.track) posthog.capture(el.dataset.track, trackedProperties(el));
+    const click = clicks.get(e);
+    if (click) posthog.capture(click.event, click.props);
   });
 }

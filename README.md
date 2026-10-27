@@ -123,7 +123,7 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 
 ## Local development
 
-Requires Node.js 20.9 or later.
+Requires Node.js 20.9 or later to run the site, and 22.12 or later for the tests.
 
 ```bash
 npm install
@@ -139,7 +139,20 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm test` | Unit tests (Vitest); `npm run test:watch` reruns them on save |
+| `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
+| `npm run check` | All of the above; runs automatically before every `git push` |
 | `npm run brand` | Regenerate icons and social images from the logo |
+
+### Tests
+
+`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check.
+
+- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders and analytics helpers. They never touch the network.
+- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me menu and `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
+- **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
+
+The first time, install the test browser with `npx playwright install chromium`.
 
 ## Project structure
 

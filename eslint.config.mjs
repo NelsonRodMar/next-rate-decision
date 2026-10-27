@@ -12,7 +12,15 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwright output:
+    "test-results/**",
+    "playwright-report/**",
   ]),
+  // Playwright fixtures hand their value to a callback named `use`, not React's hook.
+  {
+    files: ["tests/e2e/**"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
 ]);
 
 export default eslintConfig;

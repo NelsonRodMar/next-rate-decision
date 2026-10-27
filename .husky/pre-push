@@ -1,0 +1,3 @@
+# Runs before every git push: lint, unit tests, then end-to-end tests on a
+# production build. Skip once in an emergency with: git push --no-verify
+npm run check

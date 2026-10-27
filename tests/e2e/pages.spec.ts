@@ -1,0 +1,113 @@
+import { BANK_PAGES, expect, test } from "./fixtures";
+
+for (const bank of BANK_PAGES) {
+  test(`${bank.title} page shows the expected decision`, async ({ page }) => {
+    const response = await page.goto(bank.path);
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(new RegExp(`^${bank.title}: (Hold|Cut|Hike)`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(bank.title);
+
+    // The prediction, the meeting badge and the countdown's announcement time.
+    await expect(page.getByText(/^(Hold|Cut|Hike)( \d+\+? bps)?$/).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${bank.committee} meeting · `))).toBeVisible();
+    await expect(page.getByText(/^(Announced|Expected) [A-Z][a-z]+day, /)).toBeVisible();
+
+    // The other banks' upcoming decisions and the FAQ.
+    const strip = page.getByRole("navigation", { name: "Upcoming rate decisions" });
+    await expect(strip.getByRole("link").first()).toBeAttached();
+    await expect(
+      page.getByRole("heading", { name: new RegExp(`^When is the next .+ meeting\\?$`) }),
+    ).toBeAttached();
+    await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+  });
+}
+
+test("the Remind me menu offers three calendars", async ({ page }) => {
+  await page.goto("/boe");
+  const button = page.getByRole("button", { name: "Remind me" });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+
+  await expect(page.getByRole("link", { name: "Google Calendar" })).toHaveAttribute(
+    "href",
+    /^https:\/\/calendar\.google\.com\/calendar\/render\?/,
+  );
+  await expect(page.getByRole("link", { name: "Outlook" })).toHaveAttribute(
+    "href",
+    /^https:\/\/outlook\.live\.com\//,
+  );
+  await expect(page.getByRole("link", { name: /\(\.ics\)$/ })).toHaveAttribute(
+    "href",
+    "/reminder/boe.ics",
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("link", { name: "Google Calendar" })).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test("the .ics reminder is a real calendar file", async ({ request }) => {
+  const res = await request.get("/reminder/boe.ics");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("text/calendar");
+  const ics = await res.text();
+  expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
+  expect(ics).toContain("SUMMARY:BoE rate decision (MPC)");
+
+  expect((await request.get("/reminder/nope.ics")).status()).toBe(404);
+  expect((await request.get("/reminder/boe.txt")).status()).toBe(404);
+});
+
+test("a bank in the upcoming strip opens its page", async ({ page }) => {
+  // The strip never stops sliding otherwise, and Playwright only clicks still elements.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const link = page
+    .getByRole("navigation", { name: "Upcoming rate decisions" })
+    .getByRole("link")
+    .first();
+  const href = await link.getAttribute("href");
+  const target = BANK_PAGES.find((b) => b.path === href);
+  expect(target, `strip link to ${href}`).toBeDefined();
+
+  await link.click();
+  await expect(page).toHaveURL(target!.path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(target!.title);
+});
+
+test.describe("not-found page", () => {
+  test.use({ allowedErrors: [/status of 404/] });
+
+  test("answers 404 and links back to every bank", async ({ page }) => {
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Money printer go brrr, page go 404",
+    );
+    const banks = page.getByRole("navigation", { name: "Central banks" }).getByRole("link");
+    await expect(banks).toHaveCount(BANK_PAGES.length);
+    await page.getByRole("link", { name: "Back to the home page" }).click();
+    await expect(page).toHaveURL("/");
+  });
+});
+
+test("the privacy page lets visitors opt out and back in", async ({ page }) => {
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page.getByText("Analytics are on for this browser.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Opt out of analytics" }).click();
+  await expect(page.getByText("You opted out: analytics are off for this browser.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Opt back in" }).click();
+  await expect(page.getByText("Analytics are on for this browser.")).toBeVisible();
+});
+
+test("search engines get a sitemap and robots.txt", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of ["/boe", "/ecb", "/boj", "/rba", "/boc", "/privacy"]) {
+    expect(sitemap).toContain(`${path}</loc>`);
+  }
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\.xml$/m);
+});
