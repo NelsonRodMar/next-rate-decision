@@ -148,6 +148,8 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 `git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check.
 
+Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
+
 - **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders and analytics helpers. They never touch the network.
 - **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me menu and `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.

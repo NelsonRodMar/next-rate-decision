@@ -1,0 +1,29 @@
+# Weekly pull requests to keep dependencies on their latest stable versions. Each one
+# runs the Check workflow, so only updates that pass lint and every test get merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      # Minor and patch updates together, so they don't arrive as a dozen PRs.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Types must match the Node.js major Vercel runs (24.x in package.json engines).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # Held back until the lint tooling supports them: typescript-eslint stops at
+      # TypeScript 6.0 and eslint-config-next's plugins at ESLint 9. Recheck regularly.
+      - dependency-name: typescript
+        versions: [">=7"]
+      - dependency-name: eslint
+        versions: [">=10"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
