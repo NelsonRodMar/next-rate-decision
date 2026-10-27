@@ -19,6 +19,7 @@ function mockPages(routes: Record<string, string>) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("calendarMeeting", () => {
@@ -109,9 +110,20 @@ describe("getFedCalendar", () => {
     ]);
   });
 
-  it("fails when the page can't be loaded", async () => {
+  it("falls back to no dates, with a warning, when the page can't be loaded", async () => {
     mockPages({});
-    await expect(getFedCalendar()).rejects.toThrow("Fed calendar responded 404");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(getFedCalendar()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Fed calendar responded 404"));
+  });
+
+  it("says who is asking, since some banks block Node's default user agent", async () => {
+    mockPages({ federalreserve: "" });
+    await getFedCalendar();
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    expect(new Headers(init.headers).get("User-Agent")).toBe(
+      "Next Rate Decision (+https://www.nextratedecision.com)",
+    );
   });
 });
 

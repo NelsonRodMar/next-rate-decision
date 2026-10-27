@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 const CALENDAR_URL = "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/";
 
@@ -9,9 +15,17 @@ const CALENDAR_URL = "https://www.bankofcanada.ca/core-functions/monetary-policy
 // are single days.
 export async function getBocCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadBocCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
-  const res = await fetch(CALENDAR_URL);
+async function loadBocCalendar(): Promise<CalendarMeeting[]> {
+  const res = await fetchCalendarPage(CALENDAR_URL);
   if (!res.ok) throw new Error(`Bank of Canada calendar responded ${res.status}`);
   const html = await res.text();
 

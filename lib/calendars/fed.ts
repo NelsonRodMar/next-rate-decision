@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 const CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm";
 
@@ -8,9 +14,17 @@ const CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendar
 // notation votes ("22 (notation vote)") are skipped.
 export async function getFedCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadFedCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
-  const res = await fetch(CALENDAR_URL);
+async function loadFedCalendar(): Promise<CalendarMeeting[]> {
+  const res = await fetchCalendarPage(CALENDAR_URL);
   if (!res.ok) throw new Error(`Fed calendar responded ${res.status}`);
   const html = await res.text();
 

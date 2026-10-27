@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 const CALENDAR_URL = "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html";
 const ACCOUNTS_URL = (year: number) =>
@@ -9,8 +15,16 @@ const ACCOUNTS_URL = (year: number) =>
 // publishes about four weeks after each meeting ("Meeting of 29-30 October 2025").
 export async function getEcbCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadEcbCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
+async function loadEcbCalendar(): Promise<CalendarMeeting[]> {
   const year = new Date().getFullYear();
   const lists = await Promise.all([
     getUpcomingMeetings(),
@@ -23,7 +37,7 @@ export async function getEcbCalendar(): Promise<CalendarMeeting[]> {
 
 // "Meeting of 29-30 October 2025", "Meeting of 30 April-1 May 2025", "Meeting of 25 June 2025".
 async function getAccountMeetings(year: number): Promise<CalendarMeeting[]> {
-  const res = await fetch(ACCOUNTS_URL(year));
+  const res = await fetchCalendarPage(ACCOUNTS_URL(year));
   if (!res.ok) throw new Error(`ECB accounts responded ${res.status}`);
   const html = await res.text();
   const meetings: CalendarMeeting[] = [];
@@ -52,7 +66,7 @@ async function getAccountMeetings(year: number): Promise<CalendarMeeting[]> {
 // then "(Day 2), followed by press conference"; non-monetary and General Council
 // meetings are skipped.
 async function getUpcomingMeetings(): Promise<CalendarMeeting[]> {
-  const res = await fetch(CALENDAR_URL);
+  const res = await fetchCalendarPage(CALENDAR_URL);
   if (!res.ok) throw new Error(`ECB calendar responded ${res.status}`);
   const html = await res.text();
 
