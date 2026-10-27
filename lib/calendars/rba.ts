@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 const CALENDAR_URL = "https://www.rba.gov.au/schedules-events/board-meeting-schedules.html";
 
@@ -9,9 +15,17 @@ const CALENDAR_URL = "https://www.rba.gov.au/schedules-events/board-meeting-sche
 // current and next years.
 export async function getRbaCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadRbaCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
-  const res = await fetch(CALENDAR_URL);
+async function loadRbaCalendar(): Promise<CalendarMeeting[]> {
+  const res = await fetchCalendarPage(CALENDAR_URL);
   if (!res.ok) throw new Error(`RBA calendar responded ${res.status}`);
   const html = await res.text();
 

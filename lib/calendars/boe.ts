@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 const CALENDAR_URL = "https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates";
 
@@ -8,9 +14,17 @@ const CALENDAR_URL = "https://www.bankofengland.co.uk/monetary-policy/upcoming-m
 // The page only lists the current and coming years.
 export async function getBoeCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadBoeCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
-  const res = await fetch(CALENDAR_URL);
+async function loadBoeCalendar(): Promise<CalendarMeeting[]> {
+  const res = await fetchCalendarPage(CALENDAR_URL);
   if (!res.ok) throw new Error(`Bank of England calendar responded ${res.status}`);
   const html = await res.text();
 

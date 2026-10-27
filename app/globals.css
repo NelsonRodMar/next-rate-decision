@@ -1,9 +1,17 @@
 @import "tailwindcss";
 
+/* Tailwind v4 gives buttons the default arrow cursor; show the hand like links do. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 :root {
   --background: #fafaf9;
   --foreground: #171717;
-  --muted: #71717a;
+  --muted: #5c5c64; /* 4.5:1 or more on the page and its colored glows (WCAG AA) */
   color-scheme: light dark;
 }
 
@@ -18,6 +26,33 @@
 @theme {
   --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-float: float 6s ease-in-out infinite;
+  --animate-brrr: brrr 0.12s linear infinite;
+  --animate-bill: bill 1.6s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+
+  /* The 404 page's money printer: a jitter while it prints, then bills falling out. */
+  @keyframes brrr {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    25% {
+      translate: -1px 1px;
+    }
+    75% {
+      translate: 1px -1px;
+    }
+  }
+
+  @keyframes bill {
+    from {
+      opacity: 1;
+      transform: translate(-50%, 0) rotate(0deg);
+    }
+    to {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--drift)), 160px) rotate(var(--spin));
+    }
+  }
 
   @keyframes fade-up {
     from {

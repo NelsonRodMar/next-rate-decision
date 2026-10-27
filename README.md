@@ -17,7 +17,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img src="docs/screenshot-light.png" alt="The Fed page showing Hold for the October 27-28, 2026 FOMC meeting, a countdown to the announcement, and the other banks' next decisions in a strip under the header" width="820">
+  <img src="docs/screenshot-light.png" alt="The Fed page showing Hold for the October 27-28, 2026 FOMC meeting under the US flag, a countdown to the announcement with Remind me and Share buttons, and the other banks' next decisions in a strip in the header" width="820">
 </picture>
 
 </div>
@@ -41,10 +41,12 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 
 ### On every bank page
 
-- **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow.
+- **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow, under the bank's flag and name.
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
-- **Live from Polymarket.** A badge in the header links to the meeting's market.
-- **Track record.** How often the favorite outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
+- **Remind me.** Adds the announcement to Google Calendar, Outlook, or Apple Calendar and others through an `.ics` file, with a reminder 15 minutes before.
+- **Share.** Shares the page with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
+- **Live from Polymarket.** A badge in the footer links to the meeting's market.
+- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
 - **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
 ### Across the site
@@ -52,7 +54,8 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Upcoming decisions carousel.** Under the header, the other banks' next decisions slide past in date order, each with its flag, meeting dates and expected outcome, and each linking to its page. It never ends, pauses on hover, and has arrows on larger screens; on phones it is a row to swipe. The bank being viewed is left out, since the page below covers it.
 - **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
-- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the probability, JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt`, favicons and an installable web app manifest.
+- **Installable app.** Phones can add the site to the home screen, where it opens full screen as "Rate Decision": Chrome on Android offers it on its own, and on iPhone it is Share → Add to Home Screen (the Share button opens that same sheet). On Android, a long press on the icon jumps straight to any bank. Manifest in `app/manifest.ts`, iPhone tags and theme color in `app/layout.tsx`.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the expected outcome (worded like the Share text, without the probability), JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt` and favicons.
 - **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
 - **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 
@@ -89,19 +92,45 @@ No API keys or database: every source is public. Data is cached on the server, s
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page.
 
+If a bank's site can't be read (it is down, or blocks the request), its pages show the decision day instead of the official dates, the build log notes it, and the next request tries again a few minutes later; the build never fails because of it. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
+
 ## Deploy on Vercel
 
-1. In Vercel, click **Add New… → Project** and import this repository. The Next.js preset is detected automatically; keep the default build settings.
-2. *(Optional)* Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` (for example `https://www.nextratedecision.com`) under **Settings → Environment Variables** and redeploy.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&env=NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_POSTHOG_KEY&envDescription=Public%20URL%20of%20the%20site%2C%20e.g.%20https%3A%2F%2Fwww.nextratedecision.com&envLink=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision%2Fblob%2Fmain%2F.env.example)
+
+1. Click **Deploy with Vercel** above: it imports the repository and asks for `NEXT_PUBLIC_SITE_URL` along the way. (Vercel doesn't read `.env.example`, so importing through **Add New… → Project** asks for nothing; add the variable under **Settings → Environment Variables** instead.) The Next.js preset is detected automatically; keep the default build settings.
+2. Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` to the domain visitors land on (for example `https://www.nextratedecision.com`, not an apex domain that redirects to it) for **Production** and **Preview**, then redeploy: it is read at build time. A production build without it prints a warning in the build log.
 3. Deploy. Production builds come from `main`; every other branch gets a preview URL.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | No | Public URL used for canonical links, Open Graph tags and the sitemap. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel and `http://localhost:3000` locally. A trailing slash is ignored. |
+| `NEXT_PUBLIC_SITE_URL` | Yes, once a custom domain is attached | Public URL used for canonical links, Open Graph tags, the sitemap and calendar reminders. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel (the shortest production domain, which may be an apex that only redirects) and `http://localhost:3000` locally. A trailing slash is ignored. |
+| `NEXT_PUBLIC_POSTHOG_KEY` | No | PostHog project API key (starts with `phc_`) for cookieless analytics; see [Analytics](#analytics). Without it, no analytics code runs. |
+
+## Analytics
+
+Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so the site needs no consent banner (the CNIL exempts anonymous audience measurement from consent). Visitors can opt out on [`/privacy`](app/privacy/page.tsx), and analytics stay off when the browser sends Do Not Track or Global Privacy Control.
+
+- **Set up once in PostHog** (EU cloud, eu.posthog.com): turn on **cookieless server hash mode** under Project settings → Web analytics (events sent in cookieless mode are dropped otherwise), and turn on **Discard client IP data**. Then set `NEXT_PUBLIC_POSTHOG_KEY` on Vercel and redeploy.
+- **What runs** ([`instrumentation-client.ts`](instrumentation-client.ts)): pageviews, web vitals and the events below. No cookies or browser storage, no session replay, autocapture, heatmaps or surveys, and no remote config, so nothing can be switched on from the PostHog dashboard. Requests go through `/ingest` on the site's own domain to PostHog EU (rewrites in [`next.config.ts`](next.config.ts)). PostHog loads once the page has loaded and the browser is idle, so it never slows the page down; clicks made before that are queued and sent with the rest.
+- **Adding an event**: spread `track("event_name", { prop: "value" })` from [`lib/analytics.ts`](lib/analytics.ts) onto the clickable element; it works in server components too. Update the list below and the privacy page when you add one.
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `reminder_opened` | Remind me menu opened | `bank` |
+| `reminder_added` | A calendar picked in that menu | `bank`, `calendar` (`google`, `outlook`, `ics`) |
+| `share_opened` | Share pressed (the share sheet on phones, the menu elsewhere) | `bank` |
+| `share_sent` | A way to share picked in that menu | `bank`, `network` (`copy`, `x`, `linkedin`, `telegram`) |
+| `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
+| `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
+| `polymarket_clicked` | A link to Polymarket | `bank`, `from` (`footer`, `track_record`) |
+| `printer_pressed` | The 404 page's money printer pressed | |
+| `anthem_played` | The 404 page's song link | |
+| `not_found_bank_clicked` | A bank opened from the 404 page | `bank` |
 
 ## Local development
 
-Requires Node.js 20.9 or later.
+Requires Node.js 24 (the version Vercel runs).
 
 ```bash
 npm install
@@ -117,7 +146,22 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm test` | Unit tests (Vitest); `npm run test:watch` reruns them on save |
+| `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
+| `npm run check` | All of the above; runs automatically before every `git push` |
 | `npm run brand` | Regenerate icons and social images from the logo |
+
+### Tests
+
+`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check.
+
+Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
+
+- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders, share links and analytics helpers. They never touch the network.
+- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
+- **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
+
+The first time, install the test browser with `npx playwright install chromium`.
 
 ## Project structure
 
@@ -128,9 +172,13 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
 | `lib/banks.ts` | One entry per central bank: names, flag, committee, time zone, announcement time, FAQ, Polymarket filters, calendar |
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
-| `lib/calendars/` | Reads meeting dates from each bank's official calendar |
+| `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
 | `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
 | `lib/time.ts` | Time-zone helpers |
+| `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
+| `lib/share.ts`, `components/share-button.tsx` | The Share button: share text and links for each network |
+| `lib/analytics.ts`, `instrumentation-client.ts`, `app/privacy/` | Cookieless PostHog analytics, the `track()` helper and the privacy page with its opt-out |
+| `app/not-found.tsx`, `components/money-printer.tsx` | The money-printer 404 page |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
 | `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
@@ -142,7 +190,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 ## Adding a central bank
 
 1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
-2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Include past meetings if the bank publishes them, so the track record shows official dates.
+2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Copy an existing reader's shape: load pages with `fetchCalendarPage()`, and let the cached function fall back to `calendarUnavailable()` instead of throwing. Include past meetings if the bank publishes them, so the track record shows official dates. Add a test with a sample of the page to `tests/unit/calendars.test.ts`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 

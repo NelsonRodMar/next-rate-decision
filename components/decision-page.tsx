@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
 import { DecisionsStrip } from "@/components/decisions-strip";
+import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
+import { ShareButton } from "@/components/share-button";
 import { getAccuracy } from "@/lib/accuracy";
+import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { getNextDecision } from "@/lib/polymarket";
+import { reminderLinks } from "@/lib/reminder";
+import { shareLinks } from "@/lib/share";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
 
@@ -54,7 +60,7 @@ export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
   const title = `${pageTitle(bank)}: ${d.implied.label} (${d.meetingLabel} ${bank.committee})`;
-  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting (${Math.round(d.implied.probability * 100)}% probability).`;
+  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting.`;
   return {
     title: { absolute: title },
     description,
@@ -130,32 +136,21 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         }}
       />
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+      {/* Phones put the strip on its own row under the logo; larger screens beside it. */}
+      <header className="mx-auto flex w-full max-w-5xl flex-col px-4 pt-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5">
         <Link
           href="/"
           aria-current={bank.path === "/" ? "page" : undefined}
-          className="flex items-center gap-2 rounded-lg font-semibold tracking-tight transition hover:opacity-80"
+          className="mb-5 flex shrink-0 items-center gap-2 self-center whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0 sm:self-auto"
         >
           <Logo className="h-8 w-8" />
           {SITE_NAME}
         </Link>
-        <a
-          href={d.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          Live from Polymarket
-        </a>
+        <DecisionsStrip current={bankId} />
       </header>
-      <DecisionsStrip current={bankId} />
 
       <main className="flex flex-1 flex-col">
-        <section className="relative flex min-h-[calc(100svh-7.75rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+        <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 pt-8 text-center">
           {/* Soft background glow tinted by the expected decision */}
           <div
             aria-hidden
@@ -168,10 +163,13 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           </span>
 
           <div className="flex flex-col items-center gap-4">
-            <h1 className="animate-fade-up text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+            <h1 className="flex animate-fade-up items-center gap-2.5 text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+              <Flag code={bank.flag} />
               {pageTitle(bank)}
             </h1>
-            <div className="flex animate-fade-up items-center gap-4 [animation-delay:160ms] sm:gap-6">
+            {/* The height of the largest label, so a longer outcome in a smaller size
+                ("Hike 25 bps") doesn't move everything around it. */}
+            <div className="flex h-20 animate-fade-up items-center gap-4 [animation-delay:160ms] sm:h-34 sm:gap-6">
               <span
                 aria-hidden
                 className={`grid h-14 w-14 shrink-0 animate-float place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:h-20 sm:w-20 sm:rounded-3xl ${theme.text}`}
@@ -204,14 +202,20 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             </p>
           </div>
 
-          <div className="flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
+          <div className="relative z-10 flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
             <Countdown
               target={d.announcementDate}
               approximate={bank.announcement.approximate}
             />
-            <p className="text-sm text-muted">
+            {/* Two lines tall on phones, where longer time zones ("Frankfurt time")
+                wrap, so every bank's page lines up the same. */}
+            <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
+              <ShareButton bank={bankId} share={shareLinks(bank, d)} />
+            </div>
           </div>
 
           <a
@@ -238,7 +242,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           id="learn-more"
           className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
         >
-          {accuracy && <Accuracy data={accuracy} bankName={bank.shortName} />}
+          {accuracy && <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} />}
           {faq.map(({ q, a }) => (
             <article key={q} className={`${CARD} gap-2`}>
               <h2 className="text-base font-semibold tracking-tight">{q}</h2>
@@ -248,20 +252,21 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-col gap-2 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-white/10">
-        <p>
-          Updated{" "}
-          <time dateTime={d.updatedAt}>
-            {new Date(d.updatedAt).toLocaleString("en-US", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "UTC",
-            })}{" "}
-            UTC
-          </time>
-          .
-        </p>
-        <div className="flex items-center gap-4">
+      <footer className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
+        <a
+          href={d.url}
+          {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          Live from Polymarket
+        </a>
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <a
             href={X_URL}
             target="_blank"
@@ -273,6 +278,9 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             </svg>
             Follow us on X
           </a>
+          <Link href="/privacy" className="transition hover:text-foreground">
+            Privacy
+          </Link>
           <p>Not financial advice.</p>
         </div>
       </footer>

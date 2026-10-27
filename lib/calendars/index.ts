@@ -1,4 +1,20 @@
+import { cacheLife } from "next/cache";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { MONTHS } from "@/lib/time";
+
+// Loads a page of a central bank's site, saying who is asking. Some sites block Node's
+// default "node" user agent (the RBA's returns 403 to it).
+export const fetchCalendarPage = (url: string) =>
+  fetch(url, { headers: { "User-Agent": `${SITE_NAME} (+${SITE_URL})` } });
+
+// When a bank's site can't be read, pages show the decision day instead of the official
+// dates, and the next request tries again soon. Throwing instead would fail the page,
+// and the whole build: Next.js reports any error thrown inside "use cache", even caught.
+export function calendarUnavailable(error: unknown): CalendarMeeting[] {
+  console.warn(`${error instanceof Error ? error.message : error}; showing decision days instead`);
+  cacheLife("minutes");
+  return [];
+}
 
 // A scheduled meeting as the central bank's official calendar lists it.
 export type CalendarMeeting = {

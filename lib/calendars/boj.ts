@@ -1,5 +1,11 @@
 import { cacheLife } from "next/cache";
-import { calendarMeeting, monthIndex, type CalendarMeeting } from "@/lib/calendars";
+import {
+  calendarMeeting,
+  calendarUnavailable,
+  fetchCalendarPage,
+  monthIndex,
+  type CalendarMeeting,
+} from "@/lib/calendars";
 
 // The current and next years are on the first page, earlier years on the second.
 const CALENDAR_URLS = [
@@ -12,11 +18,19 @@ const CALENDAR_URLS = [
 // "Jan. 22 (Thurs.), 23 (Fri.)" or "Apr. 30 (Wed.), May 1 (Thurs.)".
 export async function getBojCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
-  cacheLife("days");
+  try {
+    const meetings = await loadBojCalendar();
+    cacheLife("days");
+    return meetings;
+  } catch (error) {
+    return calendarUnavailable(error);
+  }
+}
 
+async function loadBojCalendar(): Promise<CalendarMeeting[]> {
   const pages = await Promise.all(
     CALENDAR_URLS.map(async (url, i) => {
-      const res = await fetch(url);
+      const res = await fetchCalendarPage(url);
       if (res.ok) return res.text();
       // Past meetings only label the track record; upcoming ones are required.
       if (i === 0) throw new Error(`Bank of Japan calendar responded ${res.status}`);

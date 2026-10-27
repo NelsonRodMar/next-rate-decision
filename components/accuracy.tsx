@@ -2,19 +2,29 @@
 
 import { useState } from "react";
 import type { Accuracy as AccuracyData } from "@/lib/accuracy";
+import { track } from "@/lib/analytics";
+import type { BankId } from "@/lib/banks";
 import { CARD, THEMES } from "@/lib/theme";
 
-// A small marker on decisions where the favorite missed at the selected horizon.
+// A small marker on decisions the market got wrong at the selected horizon.
 const MISS_DOT = "rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900";
 
-export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: string }) {
+export function Accuracy({
+  data,
+  bank,
+  bankName,
+}: {
+  data: AccuracyData;
+  bank: BankId;
+  bankName: string;
+}) {
   const { horizons, meetings, misses } = data;
   // The longest horizon first: it has the most misses to show.
   const [selected, setSelected] = useState(horizons[0]?.label);
   if (meetings.length === 0) return null;
 
   const horizon = horizons.find((h) => h.label === selected) ?? horizons[0];
-  // The outcome the favorite pointed to, for each meeting it missed at this horizon.
+  // The outcome the market expected, for each meeting it got wrong at this horizon.
   const missed = new Map(
     misses.filter((m) => m.horizon === horizon.label).map((m) => [m.decidedAt, m.predicted]),
   );
@@ -24,7 +34,7 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
     <section aria-labelledby="accuracy-heading" className={`${CARD} gap-5`}>
       <div className="flex flex-col gap-1">
         <h2 id="accuracy-heading" className="text-base font-semibold tracking-tight">
-          How accurate are the information?
+          How accurate are these forecasts?
         </h2>
         <p className="text-sm text-muted">
           Based on previous data, the accuracy is:
@@ -43,6 +53,7 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
             role="radio"
             aria-checked={label === horizon.label}
             onClick={() => setSelected(label)}
+            {...track("track_record_horizon_selected", { bank, horizon: label })}
             className="flex flex-col items-center gap-0.5 rounded-2xl bg-zinc-50 px-2 py-3 ring-1 ring-transparent transition hover:bg-zinc-100 aria-checked:bg-zinc-100 aria-checked:ring-black/10 dark:bg-white/5 dark:hover:bg-white/10 dark:aria-checked:bg-white/10 dark:aria-checked:ring-white/20"
           >
             <span className="text-3xl font-semibold tracking-tight">
@@ -63,14 +74,15 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
         <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Past ${bankName} decisions`}>
           {meetings.map((m) => {
             const predicted = missed.get(m.decidedAt);
-            const missNote = predicted && `Favored ${predicted} ${horizon.label}`;
+            const missNote = predicted && `Market expected ${predicted} ${horizon.label}`;
             return (
               <li key={m.decidedAt} className="group relative">
                 <a
                   href={m.url}
+                  {...track("polymarket_clicked", { bank, from: "track_record" })}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The favorite missed: it favored ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
+                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The market got it wrong: it expected ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
                   className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
                 >
                   <svg
@@ -114,11 +126,11 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
 
       <p aria-live="polite" className="flex items-center justify-center gap-1.5 text-xs text-muted">
         {missed.size === 0 ? (
-          `${when}, the favorite matched every decision.`
+          `${when}, the market called every decision right.`
         ) : (
           <>
             <span aria-hidden className={`h-2 w-2 shrink-0 ${MISS_DOT}`} />
-            {when}, the favorite missed {missed.size} of {horizon.total} meetings.
+            {when}, the market got {missed.size} of {horizon.total} meetings wrong.
           </>
         )}
       </p>

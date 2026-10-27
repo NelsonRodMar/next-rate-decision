@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 const SPEED = 30; // px per second
 const NUDGE_MS = 400; // arrow moves glide to the next item in this time
@@ -11,29 +11,25 @@ type Motion = {
   nudge: { from: number; to: number; start: number | null } | null; // start: set on the next frame
 };
 
-// A never-ending row that slides continuously on larger screens: the items are
-// rendered twice and the track wraps by one copy's width, so the loop has no seam.
-// Arrows glide one item back or forward; hovering or focusing pauses it. Phones and
-// reduced-motion visitors get a still row they scroll themselves.
+// A never-ending row that slides continuously: the items are rendered twice and the
+// track wraps by one copy's width, so the loop has no seam. Arrows glide one item
+// back or forward; hovering or focusing pauses it, and on touch screens a swipe drags
+// it. Reduced-motion visitors get a still row they scroll themselves.
 export function Carousel({ label, children }: { label: string; children: ReactNode }) {
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const firstCopy = useRef<HTMLUListElement>(null);
   const loopCopy = useRef<HTMLUListElement>(null);
   const motion = useRef<Motion>({ offset: 0, paused: false, nudge: null });
+  const drag = useRef<{ x: number; offset: number; moved: boolean } | null>(null);
   const [animated, setAnimated] = useState(false);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 640px)");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setAnimated(desktop.matches && !calm.matches);
+    const update = () => setAnimated(!calm.matches);
     update();
-    desktop.addEventListener("change", update);
     calm.addEventListener("change", update);
-    return () => {
-      desktop.removeEventListener("change", update);
-      calm.removeEventListener("change", update);
-    };
+    return () => calm.removeEventListener("change", update);
   }, []);
 
   // The loop copy stays clickable but out of the Tab order (it is aria-hidden).
@@ -92,18 +88,49 @@ export function Carousel({ label, children }: { label: string; children: ReactNo
     m.nudge = { from: m.offset, to, start: null };
   };
 
+  // Touch swipes drag the sliding track; it resumes once the finger lifts.
+  const startDrag = (e: PointerEvent) => {
+    if (!animated || e.pointerType === "mouse") return;
+    drag.current = { x: e.clientX, offset: motion.current.offset, moved: false };
+    motion.current.paused = true;
+  };
+  const moveDrag = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 5) d.moved = true;
+    motion.current.nudge = null;
+    motion.current.offset = d.offset - dx;
+  };
+  const endDrag = () => {
+    if (!drag.current) return;
+    motion.current.paused = false;
+    // Keep `moved` until the click that may follow, so a swipe doesn't open a link.
+    setTimeout(() => (drag.current = null));
+  };
+
   const list = "flex shrink-0 gap-1 pr-1";
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
       <div
         ref={viewport}
-        onPointerEnter={() => (motion.current.paused = true)}
-        onPointerLeave={() => (motion.current.paused = false)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && (motion.current.paused = true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && (motion.current.paused = false)}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={(e) => {
+          if (drag.current?.moved) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
         onFocus={() => (motion.current.paused = true)}
         onBlur={() => (motion.current.paused = false)}
         className={`min-w-0 flex-1 ${
           animated
-            ? "overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
+            ? "touch-pan-y overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)]"
             : "overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         }`}
       >

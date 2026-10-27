@@ -154,7 +154,7 @@ async function banner() {
               maxWidth: 1040,
             },
           },
-          "See where interest rates are heading at the next central bank meetings.",
+          "See where interest rates are heading at the next central bank meetings",
         ),
         h(
           "div",
