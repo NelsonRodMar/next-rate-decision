@@ -9,6 +9,26 @@
 // allowed without consent; nothing else is stored.
 export const OPT_OUT_KEY = "analytics-opt-out";
 
+// Every event says where it came from, so PostHog can keep production apart from
+// local development and preview deployments (its "test account" filter, see README).
+export type AnalyticsEnvironment = "production" | "preview" | "development";
+
+export function analyticsEnvironment(hostname: string, siteUrl: string): AnalyticsEnvironment {
+  // Local first: without NEXT_PUBLIC_SITE_URL, the site URL itself is localhost.
+  if (hostname === "localhost" || hostname === "127.0.0.1") return "development";
+  if (hostname === new URL(siteUrl).hostname) return "production";
+  return "preview";
+}
+
+// Country properties for an ISO code such as "FR", under the names PostHog's own
+// GeoIP uses. Cookieless events never get GeoIP (PostHog drops the IP first), so the
+// country comes from Vercel instead (app/api/country/route.ts) and GeoIP is skipped.
+export function countryProperties(code: string | null): Record<string, string | boolean> {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return {};
+  const name = new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  return { $geoip_country_code: code, $geoip_country_name: name, $geoip_disable: true };
+}
+
 type Navigator = globalThis.Navigator & { globalPrivacyControl?: boolean };
 
 // Off for visitors who opted out, or whose browser asks not to be tracked.
