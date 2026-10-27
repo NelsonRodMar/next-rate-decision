@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     q: "No cookies, no banner",
-    a: "This site sets no cookies and stores nothing in your browser to measure its audience. That's why there's no consent banner: anonymous audience measurement like this is exempt from consent under the French data protection authority's (CNIL) rules.",
+    a: "This site sets no cookies and stores nothing in your browser to measure its audience.",
   },
   {
     q: "What we measure",
-    a: "Which pages are visited, a few clicks (opening a bank from the carousel, adding a reminder and which calendar, choosing a track-record horizon, links to Polymarket, and on the 404 page the money printer, the song link and the links to each bank), page speed, the referring site, and your country, device and browser type. Visitors are counted with an anonymous identifier that changes every day, so visits can't be linked from one day to the next.",
+    a: "Which pages are visited, a few clicks, page speed, the referring site, and your country, device and browser type. Visitors are counted with an anonymous identifier that changes every day, so visits can't be linked from one day to the next.",
   },
   {
     q: "What we don't do",
