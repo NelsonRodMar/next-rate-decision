@@ -44,6 +44,7 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow.
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
 - **Live from Polymarket.** A badge in the header links to the meeting's market.
+- **Share.** A Share button next to Remind me shares the page with its current forecast in the text: the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site.
 - **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
 - **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
@@ -114,6 +115,8 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | --- | --- | --- |
 | `reminder_opened` | Remind me menu opened | `bank` |
 | `reminder_added` | A calendar picked in that menu | `bank`, `calendar` (`google`, `outlook`, `ics`) |
+| `share_opened` | Share pressed (the share sheet on phones, the menu elsewhere) | `bank` |
+| `share_sent` | A way to share picked in that menu | `bank`, `network` (`copy`, `x`, `linkedin`, `telegram`) |
 | `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
 | `polymarket_clicked` | A link to Polymarket | `bank`, `from` (`footer`, `track_record`) |
@@ -151,7 +154,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
 
 - **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders and analytics helpers. They never touch the network.
-- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me menu and `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
+- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
 The first time, install the test browser with `npx playwright install chromium`.
@@ -169,6 +172,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
+| `lib/share.ts`, `components/share-button.tsx` | The Share button: share text and links for each network |
 | `lib/analytics.ts`, `instrumentation-client.ts`, `app/privacy/` | Cookieless PostHog analytics, the `track()` helper and the privacy page with its opt-out |
 | `app/not-found.tsx`, `components/money-printer.tsx` | The money-printer 404 page |
 | `lib/site.ts` | Site name, URL and X account |

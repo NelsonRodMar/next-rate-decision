@@ -46,6 +46,52 @@ test("the Remind me menu offers three calendars", async ({ page }) => {
   await expect(button).toBeFocused();
 });
 
+test.describe("Share button", () => {
+  test("offers a menu to copy the link or post it", async ({ page, context, analytics }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/ecb");
+    const button = page.getByRole("button", { name: "Share" });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+
+    const x = page.getByRole("link", { name: "X", exact: true });
+    await expect(x).toHaveAttribute("href", /^https:\/\/x\.com\/intent\/post\?/);
+    const shared = new URL((await x.getAttribute("href"))!).searchParams;
+    expect(shared.get("url")).toMatch(/\/ecb$/);
+    expect(shared.get("text")).toMatch(/^Next ECB rate decision: (Hold|Cut|Hike).* expected at the .+ ECB meeting\.$/);
+    for (const name of ["LinkedIn", "Telegram"]) {
+      await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/ecb$/);
+    await expect.poll(analytics.names, { timeout: 15_000 }).toContain("share_sent");
+
+    await page.keyboard.press("Escape");
+    await expect(x).toBeHidden();
+    await expect(button).toBeFocused();
+  });
+
+  test("opens the system share sheet on touch screens", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch screens only");
+    // Headless Chromium has no share sheet: record what the page asks it to share.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async (data: ShareData) => {
+          (window as unknown as { shared: ShareData }).shared = data;
+        },
+      });
+    });
+    await page.goto("/boj");
+    await page.getByRole("button", { name: "Share" }).click();
+    const shared = await page.evaluate(() => (window as unknown as { shared?: ShareData }).shared);
+    expect(shared?.url).toMatch(/\/boj$/);
+    expect(shared?.text).toMatch(/^Next BoJ rate decision: /);
+    await expect(page.getByRole("link", { name: "LinkedIn" })).toBeHidden();
+  });
+});
+
 test("the .ics reminder is a real calendar file", async ({ request }) => {
   const res = await request.get("/reminder/boe.ics");
   expect(res.status()).toBe(200);

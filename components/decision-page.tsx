@@ -5,12 +5,15 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
 import { DecisionsStrip } from "@/components/decisions-strip";
+import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
+import { ShareButton } from "@/components/share-button";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { getNextDecision } from "@/lib/polymarket";
 import { reminderLinks } from "@/lib/reminder";
+import { shareLinks } from "@/lib/share";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
 
@@ -160,7 +163,8 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           </span>
 
           <div className="flex flex-col items-center gap-4">
-            <h1 className="animate-fade-up text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+            <h1 className="flex animate-fade-up items-center gap-2.5 text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+              <Flag code={bank.flag} />
               {pageTitle(bank)}
             </h1>
             <div className="flex animate-fade-up items-center gap-4 [animation-delay:160ms] sm:gap-6">
@@ -204,7 +208,10 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             <p className="text-sm text-muted">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
-            <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
+              <ShareButton bank={bankId} share={shareLinks(bank, d)} />
+            </div>
           </div>
 
           <a
