@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 import { analyticsAllowed, trackedProperties } from "@/lib/analytics";
 
 const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
@@ -6,7 +6,7 @@ const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 // Audience measurement that needs no consent banner (CNIL exemption): no cookies or
 // browser storage, EU hosting, no session replay or autocapture, only the events
 // declared with data-track (see lib/analytics.ts). Without a key, nothing runs.
-if (key && analyticsAllowed()) {
+function init(posthog: PostHog, key: string) {
   posthog.init(key, {
     api_host: "/ingest", // proxied to PostHog EU by next.config.ts
     ui_host: "https://eu.posthog.com",
@@ -28,6 +28,30 @@ if (key && analyticsAllowed()) {
     mask_personal_data_properties: true,
     respect_dnt: true,
   });
+}
+
+if (key && analyticsAllowed()) {
+  // Clicks made before PostHog has loaded wait here, then go out with the rest.
+  const queued: [string, Record<string, string>][] = [];
+  let send = (event: string, props: Record<string, string>) => {
+    queued.push([event, props]);
+  };
+
+  // PostHog is about half the page's JavaScript: it loads once the page has loaded
+  // and the browser is idle, so it never competes with the page itself. Web vitals
+  // are still measured from the start (the browser keeps them until asked).
+  const start = () =>
+    import("posthog-js").then(({ default: posthog }) => {
+      init(posthog, key);
+      send = (event, props) => posthog.capture(event, props);
+      for (const [event, props] of queued.splice(0)) send(event, props);
+    });
+  const whenIdle = () => {
+    if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 3000 });
+    else setTimeout(start); // Safari
+  };
+  if (document.readyState === "complete") whenIdle();
+  else window.addEventListener("load", whenIdle, { once: true });
 
   // The clicked element is read as the click starts: by the time it bubbles up, React
   // may have re-rendered it (the Remind me button drops data-track once open).
@@ -44,6 +68,6 @@ if (key && analyticsAllowed()) {
   // before that (see components/carousel.tsx), so it isn't counted as a bank click.
   window.addEventListener("click", (e) => {
     const click = clicks.get(e);
-    if (click) posthog.capture(click.event, click.props);
+    if (click) send(click.event, click.props);
   });
 }

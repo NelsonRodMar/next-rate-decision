@@ -34,7 +34,7 @@ export function Accuracy({
     <section aria-labelledby="accuracy-heading" className={`${CARD} gap-5`}>
       <div className="flex flex-col gap-1">
         <h2 id="accuracy-heading" className="text-base font-semibold tracking-tight">
-          How accurate are the information?
+          How accurate are these forecasts?
         </h2>
         <p className="text-sm text-muted">
           Based on previous data, the accuracy is:

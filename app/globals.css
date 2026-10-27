@@ -11,7 +11,7 @@
 :root {
   --background: #fafaf9;
   --foreground: #171717;
-  --muted: #71717a;
+  --muted: #5c5c64; /* 4.5:1 or more on the page and its colored glows (WCAG AA) */
   color-scheme: light dark;
 }
 
