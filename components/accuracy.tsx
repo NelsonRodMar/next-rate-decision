@@ -2,12 +2,22 @@
 
 import { useState } from "react";
 import type { Accuracy as AccuracyData } from "@/lib/accuracy";
+import { track } from "@/lib/analytics";
+import type { BankId } from "@/lib/banks";
 import { CARD, THEMES } from "@/lib/theme";
 
 // A small marker on decisions the market got wrong at the selected horizon.
 const MISS_DOT = "rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900";
 
-export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: string }) {
+export function Accuracy({
+  data,
+  bank,
+  bankName,
+}: {
+  data: AccuracyData;
+  bank: BankId;
+  bankName: string;
+}) {
   const { horizons, meetings, misses } = data;
   // The longest horizon first: it has the most misses to show.
   const [selected, setSelected] = useState(horizons[0]?.label);
@@ -43,6 +53,7 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
             role="radio"
             aria-checked={label === horizon.label}
             onClick={() => setSelected(label)}
+            {...track("track_record_horizon_selected", { bank, horizon: label })}
             className="flex flex-col items-center gap-0.5 rounded-2xl bg-zinc-50 px-2 py-3 ring-1 ring-transparent transition hover:bg-zinc-100 aria-checked:bg-zinc-100 aria-checked:ring-black/10 dark:bg-white/5 dark:hover:bg-white/10 dark:aria-checked:bg-white/10 dark:aria-checked:ring-white/20"
           >
             <span className="text-3xl font-semibold tracking-tight">
@@ -68,6 +79,7 @@ export function Accuracy({ data, bankName }: { data: AccuracyData; bankName: str
               <li key={m.decidedAt} className="group relative">
                 <a
                   href={m.url}
+                  {...track("polymarket_clicked", { bank, from: "track_record" })}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The market got it wrong: it expected ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}

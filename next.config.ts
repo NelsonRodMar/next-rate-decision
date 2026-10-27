@@ -18,6 +18,16 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/fed", destination: "/", permanent: true }];
   },
+  // Analytics go through the site's own domain to PostHog's EU region, so the data
+  // stays in the EU and fewer ad blockers drop it (see instrumentation-client.ts).
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+    ];
+  },
+  // PostHog's API paths end with a slash; don't redirect them away from it.
+  skipTrailingSlashRedirect: true,
   partialPrefetching: true,
   turbopack: {
     rules: {

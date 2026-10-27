@@ -91,7 +91,7 @@ Meeting dates come from the bank's calendar first, then from the dates in the ma
 
 ## Deploy on Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&env=NEXT_PUBLIC_SITE_URL&envDescription=Public%20URL%20of%20the%20site%2C%20e.g.%20https%3A%2F%2Fwww.nextratedecision.com&envLink=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision%2Fblob%2Fmain%2F.env.example)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&env=NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_POSTHOG_KEY&envDescription=Public%20URL%20of%20the%20site%2C%20e.g.%20https%3A%2F%2Fwww.nextratedecision.com&envLink=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision%2Fblob%2Fmain%2F.env.example)
 
 1. Click **Deploy with Vercel** above: it imports the repository and asks for `NEXT_PUBLIC_SITE_URL` along the way. (Vercel doesn't read `.env.example`, so importing through **Add New… → Project** asks for nothing; add the variable under **Settings → Environment Variables** instead.) The Next.js preset is detected automatically; keep the default build settings.
 2. Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` to the domain visitors land on (for example `https://www.nextratedecision.com`, not an apex domain that redirects to it) for **Production** and **Preview**, then redeploy: it is read at build time. A production build without it prints a warning in the build log.
@@ -100,6 +100,26 @@ Meeting dates come from the bank's calendar first, then from the dates in the ma
 | Variable | Required | Description |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Yes, once a custom domain is attached | Public URL used for canonical links, Open Graph tags, the sitemap and calendar reminders. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel (the shortest production domain, which may be an apex that only redirects) and `http://localhost:3000` locally. A trailing slash is ignored. |
+| `NEXT_PUBLIC_POSTHOG_KEY` | No | PostHog project API key (starts with `phc_`) for cookieless analytics; see [Analytics](#analytics). Without it, no analytics code runs. |
+
+## Analytics
+
+Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so the site needs no consent banner (the CNIL exempts anonymous audience measurement from consent). Visitors can opt out on [`/privacy`](app/privacy/page.tsx), and analytics stay off when the browser sends Do Not Track or Global Privacy Control.
+
+- **Set up once in PostHog** (EU cloud, eu.posthog.com): turn on **cookieless server hash mode** under Project settings → Web analytics (events sent in cookieless mode are dropped otherwise), and turn on **Discard client IP data**. Then set `NEXT_PUBLIC_POSTHOG_KEY` on Vercel and redeploy.
+- **What runs** ([`instrumentation-client.ts`](instrumentation-client.ts)): pageviews, web vitals and the events below. No cookies or browser storage, no session replay, autocapture, heatmaps or surveys, and no remote config, so nothing can be switched on from the PostHog dashboard. Requests go through `/ingest` on the site's own domain to PostHog EU (rewrites in [`next.config.ts`](next.config.ts)).
+- **Adding an event**: spread `track("event_name", { prop: "value" })` from [`lib/analytics.ts`](lib/analytics.ts) onto the clickable element; it works in server components too. Update the list below and the privacy page when you add one.
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `reminder_opened` | Remind me menu opened | `bank` |
+| `reminder_added` | A calendar picked in that menu | `bank`, `calendar` (`google`, `outlook`, `ics`) |
+| `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
+| `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
+| `polymarket_clicked` | A link to Polymarket | `bank`, `from` (`footer`, `track_record`) |
+| `printer_pressed` | The 404 page's money printer pressed | |
+| `anthem_played` | The 404 page's song link | |
+| `not_found_bank_clicked` | A bank opened from the 404 page | `bank` |
 
 ## Local development
 
@@ -133,6 +153,9 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar |
 | `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
 | `lib/time.ts` | Time-zone helpers |
+| `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
+| `lib/analytics.ts`, `instrumentation-client.ts`, `app/privacy/` | Cookieless PostHog analytics, the `track()` helper and the privacy page with its opt-out |
+| `app/not-found.tsx`, `components/money-printer.tsx` | The money-printer 404 page |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
 | `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
 import { MoneyPrinter } from "@/components/money-printer";
+import { track } from "@/lib/analytics";
 import { BANK_LIST } from "@/lib/banks";
 import { SITE_NAME } from "@/lib/site";
 import { THEMES } from "@/lib/theme";
@@ -60,6 +61,7 @@ export default function NotFound() {
           </p>
           <a
             href={SONG_URL}
+            {...track("anthem_played")}
             target="_blank"
             rel="noopener noreferrer"
             className="animate-fade-up text-sm font-medium text-emerald-700 underline decoration-emerald-700/30 underline-offset-4 transition [animation-delay:280ms] hover:decoration-emerald-700 dark:text-emerald-300 dark:decoration-emerald-300/30"
@@ -78,6 +80,7 @@ export default function NotFound() {
               <li key={bank.id}>
                 <Link
                   href={bank.path}
+                  {...track("not_found_bank_clicked", { bank: bank.id })}
                   title={bank.name}
                   className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3.5 py-2 text-sm font-medium shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow dark:border-white/10 dark:bg-white/5"
                 >

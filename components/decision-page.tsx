@@ -7,6 +7,7 @@ import { Countdown } from "@/components/countdown";
 import { DecisionsStrip } from "@/components/decisions-strip";
 import { Logo } from "@/components/logo";
 import { getAccuracy } from "@/lib/accuracy";
+import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { getNextDecision } from "@/lib/polymarket";
 import { reminderLinks } from "@/lib/reminder";
@@ -203,7 +204,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             <p className="text-sm text-muted">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
-            <AddToCalendar links={reminderLinks(bank, d)} />
+            <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
           </div>
 
           <a
@@ -230,7 +231,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
           id="learn-more"
           className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
         >
-          {accuracy && <Accuracy data={accuracy} bankName={bank.shortName} />}
+          {accuracy && <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} />}
           {faq.map(({ q, a }) => (
             <article key={q} className={`${CARD} gap-2`}>
               <h2 className="text-base font-semibold tracking-tight">{q}</h2>
@@ -243,6 +244,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
       <footer className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
         <a
           href={d.url}
+          {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
@@ -265,6 +267,9 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
             </svg>
             Follow us on X
           </a>
+          <Link href="/privacy" className="transition hover:text-foreground">
+            Privacy
+          </Link>
           <p>Not financial advice.</p>
         </div>
       </footer>

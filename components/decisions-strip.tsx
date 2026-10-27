@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Carousel } from "@/components/carousel";
 import { Flag } from "@/components/flag";
+import { track } from "@/lib/analytics";
 import { BANK_LIST, type Bank, type BankId } from "@/lib/banks";
 import { getNextDecision, type Decision } from "@/lib/polymarket";
 import { THEMES } from "@/lib/theme";
 
-function DecisionLink({ bank, d }: { bank: Bank; d: Decision }) {
+function DecisionLink({ bank, d, from }: { bank: Bank; d: Decision; from: BankId }) {
   return (
     <Link
       href={bank.path}
+      {...track("carousel_bank_clicked", { bank: bank.id, from_bank: from })}
       title={`${bank.name}: ${d.implied.label} at the ${d.meetingLabel} ${bank.committee} meeting`}
       className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 py-1.5 text-muted transition hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
     >
@@ -56,7 +58,7 @@ export async function DecisionsStrip({ current }: { current: BankId }) {
           {others.map(({ bank, d }) => (
             // Equal widths on larger screens keep the row evenly spaced.
             <li key={bank.id} className="shrink-0 sm:w-52">
-              <DecisionLink bank={bank} d={d} />
+              <DecisionLink bank={bank} d={d} from={current} />
             </li>
           ))}
         </Carousel>

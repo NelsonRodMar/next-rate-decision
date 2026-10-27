@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
+import type { BankId } from "@/lib/banks";
 import type { ReminderLinks } from "@/lib/reminder";
 
 const ITEM =
@@ -8,7 +10,7 @@ const ITEM =
 
 // A "Remind me" pill that opens a small menu of calendars to add the decision to.
 // Clicking outside or pressing Escape closes it.
-export function AddToCalendar({ links }: { links: ReminderLinks }) {
+export function AddToCalendar({ bank, links }: { bank: BankId; links: ReminderLinks }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -33,9 +35,9 @@ export function AddToCalendar({ links }: { links: ReminderLinks }) {
   }, [open]);
 
   const options = [
-    { name: "Google Calendar", href: links.google, external: true },
-    { name: "Outlook", href: links.outlook, external: true },
-    { name: "Apple Calendar & others (.ics)", href: links.ics, external: false },
+    { name: "Google Calendar", calendar: "google", href: links.google, external: true },
+    { name: "Outlook", calendar: "outlook", href: links.outlook, external: true },
+    { name: "Apple Calendar & others (.ics)", calendar: "ics", href: links.ics, external: false },
   ];
 
   return (
@@ -46,6 +48,7 @@ export function AddToCalendar({ links }: { links: ReminderLinks }) {
         aria-expanded={open}
         aria-controls={menu}
         onClick={() => setOpen((o) => !o)}
+        {...(!open && track("reminder_opened", { bank }))}
         className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-4 py-2 text-sm font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
       >
         <svg
@@ -68,12 +71,13 @@ export function AddToCalendar({ links }: { links: ReminderLinks }) {
           id={menu}
           className="absolute left-1/2 top-full z-20 mt-2 flex -translate-x-1/2 flex-col rounded-2xl border border-black/5 bg-white p-1.5 text-sm shadow-lg dark:border-white/10 dark:bg-zinc-900"
         >
-          {options.map(({ name, href, external }) => (
+          {options.map(({ name, calendar, href, external }) => (
             <li key={name}>
               <a
                 href={href}
                 {...(external && { target: "_blank", rel: "noopener noreferrer" })}
                 onClick={() => setOpen(false)}
+                {...track("reminder_added", { bank, calendar })}
                 className={ITEM}
               >
                 {name}

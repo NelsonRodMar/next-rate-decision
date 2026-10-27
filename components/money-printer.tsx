@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { track } from "@/lib/analytics";
 
 const START_TRILLIONS = 4.04; // a nod to the 404
 const PER_PRESS = 1;
@@ -46,6 +47,7 @@ export function MoneyPrinter({ className = "" }: { className?: string }) {
           print(6);
         }}
         aria-label="Print more money"
+        {...track("printer_pressed")}
         className="group relative z-10 grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg transition active:scale-95 sm:h-28 sm:w-28 dark:from-emerald-300 dark:to-teal-400"
       >
         <svg
