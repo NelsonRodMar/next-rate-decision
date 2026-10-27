@@ -141,7 +141,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         <Link
           href="/"
           aria-current={bank.path === "/" ? "page" : undefined}
-          className="mb-5 flex shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0"
+          className="mb-5 flex shrink-0 items-center gap-2 self-center whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0 sm:self-auto"
         >
           <Logo className="h-8 w-8" />
           {SITE_NAME}
@@ -150,7 +150,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 text-center">
+        <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 pt-8 text-center">
           {/* Soft background glow tinted by the expected decision */}
           <div
             aria-hidden
@@ -167,7 +167,9 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
               <Flag code={bank.flag} />
               {pageTitle(bank)}
             </h1>
-            <div className="flex animate-fade-up items-center gap-4 [animation-delay:160ms] sm:gap-6">
+            {/* The height of the largest label, so a longer outcome in a smaller size
+                ("Hike 25 bps") doesn't move everything around it. */}
+            <div className="flex h-20 animate-fade-up items-center gap-4 [animation-delay:160ms] sm:h-34 sm:gap-6">
               <span
                 aria-hidden
                 className={`grid h-14 w-14 shrink-0 animate-float place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:h-20 sm:w-20 sm:rounded-3xl ${theme.text}`}
@@ -205,7 +207,9 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
               target={d.announcementDate}
               approximate={bank.announcement.approximate}
             />
-            <p className="text-sm text-muted">
+            {/* Two lines tall on phones, where longer time zones ("Frankfurt time")
+                wrap, so every bank's page lines up the same. */}
+            <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">

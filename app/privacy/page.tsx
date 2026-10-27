@@ -33,7 +33,7 @@ const SECTIONS = [
 export default function Privacy() {
   return (
     <>
-      <header className="mx-auto flex w-full max-w-5xl px-4 py-5 sm:px-6">
+      <header className="mx-auto flex w-full max-w-5xl justify-center px-4 py-5 sm:justify-start sm:px-6">
         <Link
           href="/"
           className="flex items-center gap-2 rounded-lg font-semibold tracking-tight transition hover:opacity-80"
