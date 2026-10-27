@@ -123,7 +123,7 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 
 ## Local development
 
-Requires Node.js 20.9 or later to run the site, and 22.12 or later for the tests.
+Requires Node.js 24 (the version Vercel runs).
 
 ```bash
 npm install

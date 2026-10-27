@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=20.9.0"
+    "node": "24.x"
+  },
+  "allowScripts": {
+    "unrs-resolver": true,
+    "core-js": false
   },
   "scripts": {
     "dev": "next dev",
