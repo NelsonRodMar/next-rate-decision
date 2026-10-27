@@ -149,6 +149,26 @@ test("the privacy page lets visitors opt out and back in", async ({ page }) => {
   await expect(page.getByText("Analytics are on for this browser.")).toBeVisible();
 });
 
+test("the site can be installed as an app", async ({ page }) => {
+  await page.goto("/");
+  // Chrome on Android offers to install it only when it reports no problem here.
+  const cdp = await page.context().newCDPSession(page);
+  expect(await cdp.send("Page.getInstallabilityErrors")).toEqual({ installabilityErrors: [] });
+  expect((await cdp.send("Page.getAppManifest")).errors).toEqual([]);
+
+  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(
+    BANK_PAGES.map((b) => b.path),
+  );
+  // iPhones read these tags instead, for Add to Home Screen.
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
+    "content",
+    "Rate Decision",
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+});
+
 test("search engines get a sitemap and robots.txt", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   for (const path of ["/boe", "/ecb", "/boj", "/rba", "/boc", "/privacy"]) {

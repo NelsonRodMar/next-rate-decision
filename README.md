@@ -54,7 +54,8 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Upcoming decisions carousel.** Under the header, the other banks' next decisions slide past in date order, each with its flag, meeting dates and expected outcome, and each linking to its page. It never ends, pauses on hover, and has arrows on larger screens; on phones it is a row to swipe. The bank being viewed is left out, since the page below covers it.
 - **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
-- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the probability, JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt`, favicons and an installable web app manifest.
+- **Installable app.** Phones can add the site to the home screen, where it opens full screen as "Rate Decision": Chrome on Android offers it on its own, and on iPhone it is Share → Add to Home Screen (the Share button opens that same sheet). On Android, a long press on the icon jumps straight to any bank. Manifest in `app/manifest.ts`, iPhone tags and theme color in `app/layout.tsx`.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the probability, JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt` and favicons.
 - **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
 - **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 

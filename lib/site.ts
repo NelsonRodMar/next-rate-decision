@@ -1,4 +1,5 @@
 export const SITE_NAME = "Next Rate Decision";
+export const SHORT_NAME = "Rate Decision"; // under the icon of the installed app
 export const X_HANDLE = "NxtRateDecision";
 export const X_URL = `https://x.com/${X_HANDLE}`;
 
