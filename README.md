@@ -17,7 +17,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-  <img src="docs/screenshot-light.png" alt="The Fed page showing Hold for the October 27-28, 2026 FOMC meeting, a countdown to the announcement, and the other banks' next decisions in a strip under the header" width="820">
+  <img src="docs/screenshot-light.png" alt="The Fed page showing Hold for the October 27-28, 2026 FOMC meeting under the US flag, a countdown to the announcement with Remind me and Share buttons, and the other banks' next decisions in a strip in the header" width="820">
 </picture>
 
 </div>
@@ -41,10 +41,11 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 
 ### On every bank page
 
-- **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow.
+- **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow, under the bank's flag and name.
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
-- **Live from Polymarket.** A badge in the header links to the meeting's market.
-- **Share.** A Share button next to Remind me shares the page with its current forecast in the text: the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site.
+- **Remind me.** Adds the announcement to Google Calendar, Outlook, or Apple Calendar and others through an `.ics` file, with a reminder 15 minutes before.
+- **Share.** Shares the page with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
+- **Live from Polymarket.** A badge in the footer links to the meeting's market.
 - **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
 - **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
@@ -89,6 +90,8 @@ No API keys or database: every source is public. Data is cached on the server, s
 | Track record | Polymarket Gamma and CLOB APIs | Daily |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page.
+
+If a bank's site can't be read (it is down, or blocks the request), its pages show the decision day instead of the official dates, the build log notes it, and the next request tries again a few minutes later; the build never fails because of it. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
 
 ## Deploy on Vercel
 
@@ -153,7 +156,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
 
-- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders and analytics helpers. They never touch the network.
+- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders, share links and analytics helpers. They never touch the network.
 - **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
@@ -168,7 +171,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
 | `lib/banks.ts` | One entry per central bank: names, flag, committee, time zone, announcement time, FAQ, Polymarket filters, calendar |
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
-| `lib/calendars/` | Reads meeting dates from each bank's official calendar |
+| `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
 | `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
@@ -186,7 +189,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 ## Adding a central bank
 
 1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
-2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Include past meetings if the bank publishes them, so the track record shows official dates.
+2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Copy an existing reader's shape: load pages with `fetchCalendarPage()`, and let the cached function fall back to `calendarUnavailable()` instead of throwing. Include past meetings if the bank publishes them, so the track record shows official dates. Add a test with a sample of the page to `tests/unit/calendars.test.ts`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 
