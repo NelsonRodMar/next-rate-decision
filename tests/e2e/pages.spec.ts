@@ -6,6 +6,12 @@ for (const bank of BANK_PAGES) {
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(new RegExp(`^${bank.title}: (Hold|Cut|Hike)`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(bank.title);
+    // What chat previews and search results show: the outcome, no probability.
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /^The .+ is expected to .+ meeting\.$/,
+    );
+    await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute("content", /%/);
 
     // The prediction, the meeting badge and the countdown's announcement time.
     await expect(page.getByText(/^(Hold|Cut|Hike)( \d+\+? bps)?$/).first()).toBeVisible();
