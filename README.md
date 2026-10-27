@@ -91,13 +91,15 @@ Meeting dates come from the bank's calendar first, then from the dates in the ma
 
 ## Deploy on Vercel
 
-1. In Vercel, click **Add New… → Project** and import this repository. The Next.js preset is detected automatically; keep the default build settings.
-2. *(Optional)* Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` (for example `https://www.nextratedecision.com`) under **Settings → Environment Variables** and redeploy.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision&env=NEXT_PUBLIC_SITE_URL&envDescription=Public%20URL%20of%20the%20site%2C%20e.g.%20https%3A%2F%2Fwww.nextratedecision.com&envLink=https%3A%2F%2Fgithub.com%2FNelsonRodMar%2Fnext-rate-decision%2Fblob%2Fmain%2F.env.example)
+
+1. Click **Deploy with Vercel** above: it imports the repository and asks for `NEXT_PUBLIC_SITE_URL` along the way. (Vercel doesn't read `.env.example`, so importing through **Add New… → Project** asks for nothing; add the variable under **Settings → Environment Variables** instead.) The Next.js preset is detected automatically; keep the default build settings.
+2. Once a custom domain is attached, set `NEXT_PUBLIC_SITE_URL` to the domain visitors land on (for example `https://www.nextratedecision.com`, not an apex domain that redirects to it) for **Production** and **Preview**, then redeploy: it is read at build time. A production build without it prints a warning in the build log.
 3. Deploy. Production builds come from `main`; every other branch gets a preview URL.
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | No | Public URL used for canonical links, Open Graph tags and the sitemap. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel and `http://localhost:3000` locally. A trailing slash is ignored. |
+| `NEXT_PUBLIC_SITE_URL` | Yes, once a custom domain is attached | Public URL used for canonical links, Open Graph tags, the sitemap and calendar reminders. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel (the shortest production domain, which may be an apex that only redirects) and `http://localhost:3000` locally. A trailing slash is ignored. |
 
 ## Local development
 
