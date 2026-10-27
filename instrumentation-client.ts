@@ -1,12 +1,23 @@
 import type { PostHog } from "posthog-js";
-import { analyticsAllowed, trackedProperties } from "@/lib/analytics";
+import {
+  analyticsAllowed,
+  analyticsEnvironment,
+  countryProperties,
+  trackedProperties,
+} from "@/lib/analytics";
+import { SITE_URL } from "@/lib/site";
 
 const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 
 // Audience measurement that needs no consent banner (CNIL exemption): no cookies or
 // browser storage, EU hosting, no session replay or autocapture, only the events
 // declared with data-track (see lib/analytics.ts). Without a key, nothing runs.
-function init(posthog: PostHog, key: string) {
+function init(posthog: PostHog, key: string, country: string | null) {
+  // Added to every event: where it came from, and the visitor's country.
+  const context = {
+    environment: analyticsEnvironment(location.hostname, SITE_URL),
+    ...countryProperties(country),
+  };
   posthog.init(key, {
     api_host: "/ingest", // proxied to PostHog EU by next.config.ts
     ui_host: "https://eu.posthog.com",
@@ -27,8 +38,19 @@ function init(posthog: PostHog, key: string) {
     disable_web_experiments: true,
     mask_personal_data_properties: true,
     respect_dnt: true,
+    before_send: (event) => {
+      if (event) Object.assign(event.properties, context);
+      return event;
+    },
   });
 }
+
+// Only the country code comes back; null locally or if the request fails.
+const visitorCountry = () =>
+  fetch("/api/country")
+    .then((res) => res.json() as Promise<{ country: string | null }>)
+    .then(({ country }) => country)
+    .catch(() => null);
 
 if (key && analyticsAllowed()) {
   // Clicks made before PostHog has loaded wait here, then go out with the rest.
@@ -41,8 +63,8 @@ if (key && analyticsAllowed()) {
   // and the browser is idle, so it never competes with the page itself. Web vitals
   // are still measured from the start (the browser keeps them until asked).
   const start = () =>
-    import("posthog-js").then(({ default: posthog }) => {
-      init(posthog, key);
+    Promise.all([import("posthog-js"), visitorCountry()]).then(([{ default: posthog }, country]) => {
+      init(posthog, key, country);
       send = (event, props) => posthog.capture(event, props);
       for (const [event, props] of queued.splice(0)) send(event, props);
     });

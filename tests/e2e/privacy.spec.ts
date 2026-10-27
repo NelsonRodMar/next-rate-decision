@@ -32,6 +32,24 @@ test("analytics run without cookies or browser storage", async ({ page, context,
   expect(storage).toEqual({ local: [], session: [] });
 });
 
+test("events say where they come from and the visitor's country", async ({ page, analytics }) => {
+  // On Vercel the route answers with the visitor's country; locally it has none.
+  await page.route("**/api/country", (route) => route.fulfill({ json: { country: "FR" } }));
+  await page.goto("/ecb");
+  await expect.poll(analytics.names, { timeout: 15_000 }).toContain("$pageview");
+  for (const e of analytics.events()) {
+    expect(e.properties.environment, e.event).toBe("development"); // served from localhost
+    expect(e.properties.$geoip_country_code, e.event).toBe("FR");
+    expect(e.properties.$geoip_country_name, e.event).toBe("France");
+  }
+});
+
+test("the country route returns only a country code", async ({ request }) => {
+  const res = await request.get("/api/country");
+  expect(res.headers()["cache-control"]).toContain("no-store");
+  expect(await res.json()).toEqual({ country: null }); // no Vercel network locally
+});
+
 test("the browser only talks to the site's own domain", async ({ page, baseURL }) => {
   const origins = new Set<string>();
   page.on("request", (r) => {
