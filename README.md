@@ -44,10 +44,19 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **The expected decision at a glance.** The most likely outcome (cut, hold or hike, with its size) from live Polymarket prices, colored green, blue or red, with a matching background glow, under the bank's flag and name.
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
 - **Remind me.** Adds the announcement to Google Calendar, Outlook, or Apple Calendar and others through an `.ics` file, with a reminder 15 minutes before.
-- **Share.** Shares the page with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
+- **Share.** Shares the meeting's own page (see [Meeting pages](#meeting-pages)) with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
 - **Live from Polymarket.** A badge in the footer links to the meeting's market.
-- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its market.
+- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its meeting page.
 - **FAQ.** The next decision and when it is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
+
+### Meeting pages
+
+Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision in the bank's time zone, e.g. `/fed/2026-10`), so a shared link keeps a matching preview after the bank's page has moved on to its next meeting.
+
+- **Before the decision** it shows the same live forecast as the bank's page, with a note that it will show the result afterwards. Its canonical link points to the bank's page, so the two don't compete in search results.
+- **After the decision** it shows the result, our forecast the day before (the market's most likely outcome then, as in the track record) with ✓ or ✗, a link to the bank's next decision, and the track record with this meeting's tile marked. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
+- **Between the announcement and Polymarket settling the market** (usually a few hours), it says the decision is out and the result is coming.
+- The Share button links here, and the track record's tiles link to past meetings. Pages and share images are built ahead for every meeting; a meeting decided after a deploy is built on its first visit. Any other `/<word>/<word>` address is not found.
 
 ### Across the site
 
@@ -55,7 +64,7 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
 - **Installable app.** Phones can add the site to the home screen, where it opens full screen as "Rate Decision": Chrome on Android offers it on its own, and on iPhone it is Share → Add to Home Screen (the Share button opens that same sheet). On Android, a long press on the icon jumps straight to any bank. Manifest in `app/manifest.ts`, iPhone tags and theme color in `app/layout.tsx`.
-- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates), page titles and descriptions with the expected outcome (worded like the Share text, without the probability), JSON-LD (web page and FAQ), `sitemap.xml`, `robots.txt` and favicons.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates) and one per meeting (the result once decided), page titles and descriptions with the expected outcome (worded like the Share text, without the probability), JSON-LD (web page and FAQ), `sitemap.xml` (bank pages and every decided meeting's page), `robots.txt` and favicons.
 - **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
 - **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 
@@ -75,20 +84,21 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 flowchart LR
   G["Polymarket Gamma API<br/>open and resolved decision markets"] --> N["Next meeting<br/>lib/polymarket.ts"]
   F["Official calendars<br/>Fed, BoE, ECB, BoJ, RBA, BoC"] --> N
-  F --> A["Track record<br/>lib/accuracy.ts"]
+  F --> A["Track record, past meetings<br/>lib/accuracy.ts"]
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
   N --> P["Pages, carousel,<br/>share images, metadata"]
   A --> P
 ```
 
-No API keys or database: every source is public. Data is cached on the server, so traffic never multiplies requests to the sources.
+No API keys or database: every source is public, and nothing is stored. Data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
 
 | Data | Source | Refreshed |
 | --- | --- | --- |
 | Expected decision and probability | Polymarket Gamma API | Every minute |
 | Meeting dates | Each bank's official calendar | Daily |
-| Track record | Polymarket Gamma and CLOB APIs | Daily |
+| Past results (track record, meeting pages, sitemap) | Polymarket Gamma API | Hourly |
+| Forecasts before each past decision | Polymarket CLOB API (price history) | Once per settled meeting: it no longer changes |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page.
 
@@ -125,7 +135,8 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `share_sent` | A way to share picked in that menu | `bank`, `network` (`copy`, `x`, `linkedin`, `telegram`) |
 | `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
-| `polymarket_clicked` | A link to Polymarket | `bank`, `from` (`footer`, `track_record`) |
+| `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
+| `polymarket_clicked` | The link to Polymarket in the footer | `bank`, `from` (`footer`) |
 | `printer_pressed` | The 404 page's money printer pressed | |
 | `anthem_played` | The 404 page's song link | |
 | `not_found_bank_clicked` | A bank opened from the 404 page | `bank` |
@@ -160,7 +171,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
 
 - **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders, share links and analytics helpers. They never touch the network.
-- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
+- **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, meeting pages (live, decided, not found), the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
 The first time, install the test browser with `npx playwright install chromium`.
@@ -170,12 +181,14 @@ The first time, install the test browser with `npx playwright install chromium`.
 | Path | What it does |
 | --- | --- |
 | `app/page.tsx`, `app/boe/`, `app/ecb/`, `app/boj/`, `app/rba/`, `app/boc/` | One page per bank (the Fed on `/`) |
+| `app/[bank]/[meeting]/` | One page and share image per meeting, e.g. `/fed/2026-10` |
 | `app/**/opengraph-image.tsx` | Live share image per bank |
 | `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` | App manifest and icons |
 | `lib/banks.ts` | One entry per central bank: names, flag, committee, time zone, announcement time, FAQ, Polymarket filters, calendar |
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
-| `lib/accuracy.ts` | Scores each bank's last 15 meetings at each horizon |
+| `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, and the track record over the last 15 |
+| `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
 | `lib/share.ts`, `components/share-button.tsx` | The Share button: share text and links for each network |
@@ -183,7 +196,8 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `app/not-found.tsx`, `components/money-printer.tsx` | The money-printer 404 page |
 | `lib/site.ts` | Site name, URL and X account |
 | `lib/theme.ts` | Colors and icons for cut, hold and hike |
-| `components/decision-page.tsx` | The page layout, metadata and JSON-LD, shared by every bank |
+| `components/decision-page.tsx` | The page layout, header, footer, metadata and JSON-LD, shared by every bank |
+| `components/result-page.tsx` | A decided meeting's page |
 | `components/decisions-strip.tsx`, `components/carousel.tsx` | The upcoming-decisions carousel |
 | `lib/flags.ts`, `components/flag.tsx` | Flag shapes (plain data, also used by the banner script) and their SVG components |
 | `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
@@ -196,7 +210,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), Polymarket filters, calendar and any bank-specific FAQ.
 4. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 
-The carousel and the sitemap pick it up automatically.
+The carousel, meeting pages and the sitemap pick it up automatically.
 
 ## Brand
 

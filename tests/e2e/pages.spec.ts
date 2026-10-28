@@ -63,7 +63,8 @@ test.describe("Share button", () => {
     const x = page.getByRole("link", { name: "X", exact: true });
     await expect(x).toHaveAttribute("href", /^https:\/\/x\.com\/intent\/post\?/);
     const shared = new URL((await x.getAttribute("href"))!).searchParams;
-    expect(shared.get("url")).toMatch(/\/ecb$/);
+    // The meeting's own page, so the post's preview still matches after the decision.
+    expect(shared.get("url")).toMatch(/\/ecb\/\d{4}-\d{2}$/);
     expect(shared.get("text")).toMatch(/^Next ECB rate decision: (Hold|Cut|Hike).* expected at the .+ ECB meeting\.$/);
     for (const name of ["LinkedIn", "Telegram"]) {
       await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
@@ -71,7 +72,7 @@ test.describe("Share button", () => {
 
     await page.getByRole("button", { name: "Copy link" }).click();
     await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/ecb$/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/ecb\/\d{4}-\d{2}$/);
     await expect.poll(analytics.names, { timeout: 15_000 }).toContain("share_sent");
 
     await page.keyboard.press("Escape");
@@ -92,9 +93,80 @@ test.describe("Share button", () => {
     await page.goto("/boj");
     await page.getByRole("button", { name: "Share" }).click();
     const shared = await page.evaluate(() => (window as unknown as { shared?: ShareData }).shared);
-    expect(shared?.url).toMatch(/\/boj$/);
+    expect(shared?.url).toMatch(/\/boj\/\d{4}-\d{2}$/);
     expect(shared?.text).toMatch(/^Next BoJ rate decision: /);
     await expect(page.getByRole("link", { name: "LinkedIn" })).toBeHidden();
+  });
+});
+
+test.describe("meeting pages", () => {
+  // The meeting the Share button links to, e.g. "/fed/2026-10".
+  async function nextMeeting(page: import("@playwright/test").Page, path: string) {
+    await page.goto(path);
+    await page.getByRole("button", { name: "Share" }).click();
+    const x = page.getByRole("link", { name: "X", exact: true });
+    return new URL(new URL((await x.getAttribute("href"))!).searchParams.get("url")!).pathname;
+  }
+
+  test("the next meeting's page is live, and search engines go to the bank's page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the share menu is the system sheet on phones");
+    const meeting = await nextMeeting(page, "/");
+    expect(meeting).toMatch(/^\/fed\/\d{4}-\d{2}$/);
+
+    const response = await page.goto(meeting);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Next Fed Rate Decision");
+    await expect(page.getByText(/^(Announced|Expected) [A-Z][a-z]+day, /)).toBeVisible();
+    await expect(page.getByText(/After the decision, it will show the result\.$/)).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /^https:\/\/[^/]+$/,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      new RegExp(`${meeting}$`),
+    );
+  });
+
+  test("the accuracy section links each past decision to its page", async ({ page }) => {
+    await page.goto("/ecb");
+    const square = page.getByRole("list", { name: "Past ECB decisions" }).getByRole("link").last();
+    const href = await square.getAttribute("href");
+    expect(href).toMatch(/^\/ecb\/\d{4}-\d{2}$/);
+    await square.click();
+    await expect(page).toHaveURL(href!);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("ECB Rate Decision");
+  });
+
+  test("a decided meeting shows its result and our forecast", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the share menu is the system sheet on phones");
+    const [year, month] = (await nextMeeting(page, "/boe")).split("/")[2].split("-").map(Number);
+    // The BoE meets about every six weeks: one of the three months before has a meeting.
+    let found = false;
+    for (let back = 1; back <= 3 && !found; back++) {
+      const d = new Date(Date.UTC(year, month - 1 - back));
+      const path = `/boe/${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const response = await page.goto(path);
+      if ((await page.title()).startsWith("Page not found")) continue;
+      found = true;
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveTitle(/^BoE Rate Decision, .+: (Hold|Cut|Hike)/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("BoE Rate Decision");
+      await expect(page.getByText(/^Rates (went down|stayed the same|went up)$/)).toBeVisible();
+      await expect(page.getByText(/^We predicted .+ the day before/)).toBeVisible();
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        new RegExp(`${path}$`),
+      );
+      // Its square in the accuracy section is marked, and links to the page itself.
+      await expect(page.locator('a[aria-current="page"]')).toHaveAttribute("href", path);
+      await page.getByRole("link", { name: /^See the next BoE decision/ }).click();
+      await expect(page).toHaveURL("/boe");
+    }
+    expect(found, "a decided BoE meeting in the last three months").toBe(true);
   });
 });
 
@@ -141,6 +213,15 @@ test.describe("not-found page", () => {
     await page.getByRole("link", { name: "Back to the home page" }).click();
     await expect(page).toHaveURL("/");
   });
+
+  test("a meeting page that doesn't exist is not found", async ({ page }) => {
+    for (const path of ["/fed/2099-01", "/nope/2026-10", "/fed/october", "/constructor/2026-10"]) {
+      await page.goto(path);
+      await expect(page).toHaveTitle(/^Page not found/);
+      // Streamed pages keep their 200 status; Next.js tells search engines to skip them.
+      await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    }
+  });
 });
 
 test("the privacy page lets visitors opt out and back in", async ({ page }) => {
@@ -180,6 +261,8 @@ test("search engines get a sitemap and robots.txt", async ({ request }) => {
   for (const path of ["/boe", "/ecb", "/boj", "/rba", "/boc", "/privacy"]) {
     expect(sitemap).toContain(`${path}</loc>`);
   }
+  // Past meetings' pages, e.g. /fed/2026-09.
+  expect(sitemap).toMatch(/\/fed\/\d{4}-\d{2}<\/loc>/);
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toMatch(/^Sitemap: https?:\/\/.+\/sitemap\.xml$/m);
 });

@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/share-button";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
+import { meetingPath } from "@/lib/meeting-path";
 import { getNextDecision } from "@/lib/polymarket";
 import { reminderLinks } from "@/lib/reminder";
 import { shareLinks } from "@/lib/share";
@@ -56,7 +57,9 @@ const announcementTime = (bank: Bank) => {
 const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
 const pageUrl = (bank: Bank) => (bank.path === "/" ? SITE_URL : `${SITE_URL}${bank.path}`);
 
-export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
+// On a meeting's own page (meeting: "2026-10") while it's the next one, the page and
+// its share image are the bank's; search engines are pointed to the bank's page.
+export async function decisionMetadata(bankId: BankId, meeting?: string): Promise<Metadata> {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
   const title = `${pageTitle(bank)}: ${d.implied.label} (${d.meetingLabel} ${bank.committee})`;
@@ -68,7 +71,7 @@ export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
     alternates: { canonical: bank.path },
     openGraph: {
       type: "website",
-      url: bank.path,
+      url: meeting ? meetingPath(bank, meeting) : bank.path,
       siteName: SITE_NAME,
       title,
       description,
@@ -82,7 +85,7 @@ export async function decisionMetadata(bankId: BankId): Promise<Metadata> {
   };
 }
 
-export async function DecisionPage({ bankId }: { bankId: BankId }) {
+export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meeting?: string }) {
   const bank = BANKS[bankId];
   const [d, accuracy] = await Promise.all([
     getNextDecision(bankId),
@@ -136,18 +139,7 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         }}
       />
 
-      {/* Phones put the strip on its own row under the logo; larger screens beside it. */}
-      <header className="mx-auto flex w-full max-w-5xl flex-col px-4 pt-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5">
-        <Link
-          href="/"
-          aria-current={bank.path === "/" ? "page" : undefined}
-          className="mb-5 flex shrink-0 items-center gap-2 self-center whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0 sm:self-auto"
-        >
-          <Logo className="h-8 w-8" />
-          {SITE_NAME}
-        </Link>
-        <DecisionsStrip current={bankId} />
-      </header>
+      <SiteHeader bankId={bankId} home={bank.path === "/" && !meeting} />
 
       <main className="flex flex-1 flex-col">
         <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 pt-8 text-center">
@@ -216,6 +208,12 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
               <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
               <ShareButton bank={bankId} share={shareLinks(bank, d)} />
             </div>
+            {meeting && (
+              <p className="text-xs text-muted">
+                This page is about the {d.meetingShortLabel} meeting. After the decision, it
+                will show the result.
+              </p>
+            )}
           </div>
 
           <a
@@ -252,38 +250,75 @@ export async function DecisionPage({ bankId }: { bankId: BankId }) {
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
-        <a
-          href={d.url}
-          {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
-        >
+      <SiteFooter bankId={bankId} url={d.url} live />
+    </div>
+  );
+}
+
+// The logo and the other banks' next decisions; home marks the logo as the current page.
+export function SiteHeader({ bankId, home }: { bankId: BankId; home: boolean }) {
+  // Phones put the strip on its own row under the logo; larger screens beside it.
+  return (
+    <header className="mx-auto flex w-full max-w-5xl flex-col px-4 pt-5 sm:flex-row sm:items-center sm:gap-6 sm:px-6 sm:py-5">
+      <Link
+        href="/"
+        aria-current={home ? "page" : undefined}
+        className="mb-5 flex shrink-0 items-center gap-2 self-center whitespace-nowrap rounded-lg font-semibold tracking-tight transition hover:opacity-80 sm:mb-0 sm:self-auto"
+      >
+        <Logo className="h-8 w-8" />
+        {SITE_NAME}
+      </Link>
+      <DecisionsStrip current={bankId} />
+    </header>
+  );
+}
+
+// The market behind the page (live, or settled for a decided meeting) and site links.
+export function SiteFooter({
+  bankId,
+  url,
+  live = false,
+}: {
+  bankId: BankId;
+  url: string;
+  live?: boolean;
+}) {
+  return (
+    <footer className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
+      <a
+        href={url}
+        {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
+      >
+        {live ? (
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
-          Live from Polymarket
+        ) : (
+          <span className="h-2 w-2 rounded-full bg-zinc-400" />
+        )}
+        {live ? "Live from Polymarket" : "Settled on Polymarket"}
+      </a>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        <a
+          href={X_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1.5 transition hover:text-foreground"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          Follow us on X
         </a>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <a
-            href={X_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 transition hover:text-foreground"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-            Follow us on X
-          </a>
-          <Link href="/privacy" className="transition hover:text-foreground">
-            Privacy
-          </Link>
-          <p>Not financial advice.</p>
-        </div>
-      </footer>
-    </div>
+        <Link href="/privacy" className="transition hover:text-foreground">
+          Privacy
+        </Link>
+        <p>Not financial advice.</p>
+      </div>
+    </footer>
   );
 }

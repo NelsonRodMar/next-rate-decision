@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { Accuracy as AccuracyData } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
@@ -13,10 +14,12 @@ export function Accuracy({
   data,
   bank,
   bankName,
+  current,
 }: {
   data: AccuracyData;
   bank: BankId;
   bankName: string;
+  current?: string; // the meeting page being viewed, e.g. "/fed/2026-09"
 }) {
   const { horizons, meetings, misses } = data;
   // The longest horizon first: it has the most misses to show.
@@ -77,13 +80,12 @@ export function Accuracy({
             const missNote = predicted && `Market expected ${predicted} ${horizon.label}`;
             return (
               <li key={m.decidedAt} className="group relative">
-                <a
-                  href={m.url}
-                  {...track("polymarket_clicked", { bank, from: "track_record" })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The market got it wrong: it expected ${predicted} ${horizon.label}.` : ""} View this market on Polymarket`}
-                  className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 ${THEMES[m.direction].text}`}
+                <Link
+                  href={m.path}
+                  aria-current={m.path === current ? "page" : undefined}
+                  {...track("past_meeting_clicked", { bank, meeting: m.path.split("/")[2] })}
+                  aria-label={`${m.meetingLabel} meeting: ${m.label}.${missNote ? ` The market got it wrong: it expected ${predicted} ${horizon.label}.` : ""} See this meeting`}
+                  className={`grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br text-white outline-none ring-offset-2 ring-offset-background transition hover:scale-110 focus-visible:ring-2 focus-visible:ring-zinc-400 aria-[current=page]:ring-2 aria-[current=page]:ring-zinc-900 dark:aria-[current=page]:ring-white ${THEMES[m.direction].text}`}
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -97,7 +99,7 @@ export function Accuracy({
                   >
                     <path d={THEMES[m.direction].icon} />
                   </svg>
-                </a>
+                </Link>
                 {predicted && (
                   <span
                     aria-hidden
@@ -109,7 +111,7 @@ export function Accuracy({
                   className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-lg bg-foreground px-2 py-1 text-xs text-background opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100"
                 >
                   <span>
-                    {m.meetingLabel} · {m.label} ↗
+                    {m.meetingLabel} · {m.label}
                   </span>
                   {missNote && <span className="opacity-70">{missNote}</span>}
                 </span>
