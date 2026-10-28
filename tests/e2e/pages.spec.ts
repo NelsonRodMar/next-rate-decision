@@ -120,7 +120,7 @@ test.describe("meeting pages", () => {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Next Fed Rate Decision");
     await expect(page.getByText(/^(Announced|Expected) [A-Z][a-z]+day, /)).toBeVisible();
-    await expect(page.getByText(/After the decision, it will show the result\.$/)).toBeVisible();
+    await expect(page.getByText(/^This page is about/)).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       /^https:\/\/[^/]+$/,
@@ -163,8 +163,10 @@ test.describe("meeting pages", () => {
       );
       // Its square in the accuracy section is marked, and links to the page itself.
       await expect(page.locator('a[aria-current="page"]')).toHaveAttribute("href", path);
-      await page.getByRole("link", { name: /^See the next BoE decision/ }).click();
-      await expect(page).toHaveURL("/boe");
+      await expect(
+        page.getByRole("heading", { name: "When is the next MPC meeting?" }),
+      ).toBeAttached();
+      await expect(page.getByRole("link", { name: /^See the next/ })).toHaveCount(0);
     }
     expect(found, "a decided BoE meeting in the last three months").toBe(true);
   });

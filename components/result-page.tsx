@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
-import { SiteFooter, SiteHeader } from "@/components/decision-page";
+import { bankFaq, Faq, SiteFooter, SiteHeader } from "@/components/decision-page";
 import { Flag } from "@/components/flag";
 import { ShareButton } from "@/components/share-button";
 import { getAccuracy, type Meeting } from "@/lib/accuracy";
 import { BANKS, subject, type BankId } from "@/lib/banks";
 import { meetingPath, monthLabel } from "@/lib/meeting-path";
 import { resultSummary } from "@/lib/meetings";
-import type { Direction } from "@/lib/polymarket";
+import { getNextDecision, type Direction } from "@/lib/polymarket";
 import { resultShareLinks } from "@/lib/share";
 import { SITE_NAME, X_HANDLE } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
@@ -56,7 +56,8 @@ export function resultMetadata(
   };
 }
 
-// A decided meeting: the result, the forecast the day before, and a way on to the next one.
+// A decided meeting: the result, the forecast the day before, the track record and the
+// bank's FAQ, which leads on to its next meeting.
 export async function ResultPage({
   bankId,
   meeting: m,
@@ -67,7 +68,12 @@ export async function ResultPage({
   forecast: Forecast;
 }) {
   const bank = BANKS[bankId];
-  const accuracy = await getAccuracy(bankId).catch(() => null);
+  const [accuracy, next] = await Promise.all([
+    getAccuracy(bankId).catch(() => null),
+    // Without the next meeting, the FAQ keeps its bank-specific answers.
+    getNextDecision(bankId).catch(() => null),
+  ]);
+  const faq = next ? bankFaq(bank, next) : (bank.faq ?? []);
   const theme = THEMES[m.direction];
   const correct = forecast?.label === m.label;
 
@@ -150,21 +156,16 @@ export async function ResultPage({
                   : `We predicted ${forecast.label} the day before: we missed this one`}
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Link href={bank.path} className={PILL}>
-                See the next {bank.shortName} decision
-                <span aria-hidden>→</span>
-              </Link>
-              <ShareButton bank={bankId} share={resultShareLinks(bank, m)} />
-            </div>
+            <ShareButton bank={bankId} share={resultShareLinks(bank, m)} />
           </div>
         </section>
 
-        {accuracy && (
-          <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-16">
+        <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-16">
+          {accuracy && (
             <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} current={m.path} />
-          </section>
-        )}
+          )}
+          <Faq items={faq} />
+        </section>
       </main>
 
       <SiteFooter bankId={bankId} url={m.url} />

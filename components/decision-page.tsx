@@ -12,7 +12,7 @@ import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { meetingPath } from "@/lib/meeting-path";
-import { getNextDecision } from "@/lib/polymarket";
+import { getNextDecision, type Decision } from "@/lib/polymarket";
 import { reminderLinks } from "@/lib/reminder";
 import { shareLinks } from "@/lib/share";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
@@ -57,6 +57,21 @@ const announcementTime = (bank: Bank) => {
 const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
 const pageUrl = (bank: Bank) => (bank.path === "/" ? SITE_URL : `${SITE_URL}${bank.path}`);
 
+// The FAQ under every page of a bank: its next meeting, then bank-specific questions.
+export function bankFaq(bank: Bank, d: Decision) {
+  return [
+    {
+      q: `What is the next ${bank.shortName} rate decision?`,
+      a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
+    },
+    {
+      q: `When is the next ${bank.committee} meeting?`,
+      a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is ${bank.announcement.approximate ? "usually " : ""}announced ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}${bank.announcement.approximate ? `, when the meeting ends (${bank.article} ${bank.name} sets no fixed time)` : ""}, ${bank.alongside}.`,
+    },
+    ...(bank.faq ?? []),
+  ];
+}
+
 // On a meeting's own page (meeting: "2026-10") while it's the next one, the page and
 // its share image are the bank's; search engines are pointed to the bank's page.
 export async function decisionMetadata(bankId: BankId, meeting?: string): Promise<Metadata> {
@@ -94,17 +109,7 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
   ]);
   const theme = THEMES[d.implied.direction];
 
-  const faq = [
-    {
-      q: `What is the next ${bank.shortName} rate decision?`,
-      a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
-    },
-    {
-      q: `When is the next ${bank.committee} meeting?`,
-      a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is ${bank.announcement.approximate ? "usually " : ""}announced ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}${bank.announcement.approximate ? `, when the meeting ends (${bank.article} ${bank.name} sets no fixed time)` : ""}, ${bank.alongside}.`,
-    },
-    ...(bank.faq ?? []),
-  ];
+  const faq = bankFaq(bank, d);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -208,12 +213,6 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
               <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
               <ShareButton bank={bankId} share={shareLinks(bank, d)} />
             </div>
-            {meeting && (
-              <p className="text-xs text-muted">
-                This page is about the {d.meetingShortLabel} meeting. After the decision, it
-                will show the result.
-              </p>
-            )}
           </div>
 
           <a
@@ -241,18 +240,22 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
           className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
         >
           {accuracy && <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} />}
-          {faq.map(({ q, a }) => (
-            <article key={q} className={`${CARD} gap-2`}>
-              <h2 className="text-base font-semibold tracking-tight">{q}</h2>
-              <p className="text-sm leading-6 text-muted">{a}</p>
-            </article>
-          ))}
+          <Faq items={faq} />
         </section>
       </main>
 
       <SiteFooter bankId={bankId} url={d.url} live />
     </div>
   );
+}
+
+export function Faq({ items }: { items: { q: string; a: string }[] }) {
+  return items.map(({ q, a }) => (
+    <article key={q} className={`${CARD} gap-2`}>
+      <h2 className="text-base font-semibold tracking-tight">{q}</h2>
+      <p className="text-sm leading-6 text-muted">{a}</p>
+    </article>
+  ));
 }
 
 // The logo and the other banks' next decisions; home marks the logo as the current page.

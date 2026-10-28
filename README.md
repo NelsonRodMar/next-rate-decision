@@ -53,8 +53,8 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 
 Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision in the bank's time zone, e.g. `/fed/2026-10`), so a shared link keeps a matching preview after the bank's page has moved on to its next meeting.
 
-- **Before the decision** it shows the same live forecast as the bank's page, with a note that it will show the result afterwards. Its canonical link points to the bank's page, so the two don't compete in search results.
-- **After the decision** it shows the result, our forecast the day before (the market's most likely outcome then, as in the track record) with ✓ or ✗, a link to the bank's next decision, and the track record with this meeting's tile marked. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
+- **Before the decision** it shows the same live forecast as the bank's page. Its canonical link points to the bank's page, so the two don't compete in search results.
+- **After the decision** it shows the result, our forecast the day before (the market's most likely outcome then, as in the track record) with ✓ or ✗, the track record with this meeting's tile marked, and the bank's FAQ, which leads on to its next meeting. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
 - **Between the announcement and Polymarket settling the market** (usually a few hours), it says the decision is out and the result is coming.
 - The Share button links here, and the track record's tiles link to past meetings. Pages and share images are built ahead for every meeting; a meeting decided after a deploy is built on its first visit. Any other `/<word>/<word>` address is not found.
 
@@ -170,7 +170,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 Dependencies stay on their latest stable versions: [Dependabot](.github/dependabot.yml) opens a pull request every Monday (and right away for security fixes), and each one must pass the same check before it is merged. TypeScript 7 and ESLint 10 are held back until the lint tooling supports them; `@types/node` follows the Node.js major in `engines`.
 
-- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, calendar reminders, share links and analytics helpers. They never touch the network.
+- **Unit tests** ([`tests/unit`](tests/unit)) cover the logic in `lib/`: time zones and daylight saving time, reading each bank's calendar page, Polymarket odds, meeting addresses and result wording, calendar reminders, share links and analytics helpers. They never touch the network.
 - **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, meeting pages (live, decided, not found), the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
