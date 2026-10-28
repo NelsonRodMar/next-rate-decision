@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
 import { findMeeting, type CalendarMeeting } from "@/lib/calendars";
+import { meetingKey, meetingPath } from "@/lib/meeting-path";
 import {
   meetingFromDescription,
   decisionMoment,
@@ -15,7 +16,7 @@ const CLOB_API = "https://clob.polymarket.com";
 const MAX_MEETINGS = 15;
 
 // Same snapshot horizons as https://polymarket.com/accuracy.
-const HORIZONS = [
+export const HORIZONS = [
   { label: "1 month before", seconds: 30 * 86_400 },
   { label: "1 week before", seconds: 7 * 86_400 },
   { label: "1 day before", seconds: 86_400 },
@@ -44,9 +45,19 @@ export type Meeting = {
   label: string; // e.g. "Cut 25 bps"
   direction: Direction;
   url: string; // the meeting's market on Polymarket
+  path: string; // the meeting's page on this site, e.g. "/fed/2026-09"
 };
 
 export type Miss = Meeting & { horizon: string; predicted: string };
+
+type Call = { label: string; direction: Direction };
+
+export type DecidedMeeting = {
+  meeting: Meeting;
+  winnerTitle: string;
+  calls: (string | null)[]; // the leading market title at each horizon
+  forecast: (Call | null)[]; // the same, described; null before the market opened
+};
 
 export type Accuracy = {
   horizons: { label: string; correct: number; total: number }[];
@@ -55,7 +66,7 @@ export type Accuracy = {
 };
 
 // Bucket titles changed over time ("No Change", "25+ bps increase", "75+ bps decrease"...).
-function describe(title: string): { label: string; direction: Direction } | null {
+function describe(title: string): Call | null {
   if (/no change/i.test(title)) return { label: "Hold", direction: "hold" };
   // Direction-only markets: "Increase" / "Decrease".
   if (/^increase$/i.test(title)) return { label: "Hike", direction: "hike" };
@@ -122,21 +133,46 @@ async function getResolvedEvents(bank: Bank) {
   return [...bySlug.values()].filter((e) => bank.polymarket.title.test(e.title));
 }
 
+// Polymarket stops accepting connections when hundreds of price histories are asked
+// for at once, as when a build renders several banks' pages in parallel.
+const MAX_REQUESTS = 6;
+let requests = 0;
+const waiting: (() => void)[] = [];
+
+async function limited<T>(request: () => Promise<T>): Promise<T> {
+  while (requests >= MAX_REQUESTS) await new Promise<void>((go) => waiting.push(go));
+  requests++;
+  try {
+    return await request();
+  } finally {
+    requests--;
+    waiting.shift()?.();
+  }
+}
+
+// Only asked for settled markets, whose history no longer changes.
 async function getDailyPrices(tokenId: string): Promise<PricePoint[]> {
+  "use cache";
+  cacheLife("max");
+
   const params = new URLSearchParams({
     market: tokenId,
     interval: "max",
     fidelity: "1440",
   });
-  const res = await fetch(`${CLOB_API}/prices-history?${params}`);
+  const res = await limited(() => fetch(`${CLOB_API}/prices-history?${params}`));
   if (!res.ok) throw new Error(`Polymarket CLOB responded ${res.status}`);
   return ((await res.json()) as { history: PricePoint[] }).history;
 }
 
-// Did the market's leading outcome match the result? Mirrors Polymarket's accuracy methodology.
-export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
+// A settled meeting's result, and the market behind it.
+export type Settled = { meeting: Meeting; winnerTitle: string; event: GammaEvent };
+
+// Every settled meeting with its result, oldest first: a few requests to Polymarket,
+// without the price histories.
+export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
   "use cache";
-  cacheLife("days");
+  cacheLife("hours");
 
   const bank = BANKS[bankId];
   const [events, calendar] = await Promise.all([
@@ -144,56 +180,75 @@ export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
     // Labels fall back to the decision day if the bank's site is unreachable.
     bank.calendar().catch(() => []),
   ]);
-  const scored = await Promise.all(
-    events.map(async (event) => {
-      const markets = event.markets.filter((m) => m.closedTime);
-      const winner = markets.find(
-        (m) => (JSON.parse(m.outcomePrices) as string[])[0] === "1",
+  return events
+    .flatMap((event) => {
+      const winner = event.markets.find(
+        (m) => m.closedTime && (JSON.parse(m.outcomePrices) as string[])[0] === "1",
       );
       const result = winner && describe(winner.groupItemTitle);
-      if (!result) return null;
-
-      const resolvedAt = Math.max(
-        ...markets.map((m) => parseClosedTime(m.closedTime!)),
-      );
-      const histories = await Promise.all(
-        markets.map(async (m) => ({
-          title: m.groupItemTitle,
-          history: await getDailyPrices(
-            (JSON.parse(m.clobTokenIds) as string[])[0],
-          ),
-        })),
-      );
-
-      const calls = HORIZONS.map(({ seconds }) => {
-        let leader: { title: string; p: number } | null = null;
-        for (const { title, history } of histories) {
-          const snapshot = history.findLast((pt) => pt.t <= resolvedAt - seconds);
-          if (snapshot && (!leader || snapshot.p > leader.p)) {
-            leader = { title, p: snapshot.p };
-          }
-        }
-        return leader?.title ?? null; // null: market didn't exist yet
-      });
-
+      if (!result) return [];
       const decidedAt = decisionDate(bank, event);
-      return {
-        meeting: {
-          decidedAt,
-          meetingLabel: meetingLabel(bank, event, decidedAt, calendar),
-          ...result,
-          url: polymarketEventUrl(event.slug),
-        },
-        winnerTitle: winner.groupItemTitle,
-        calls,
+      const meeting = {
+        decidedAt,
+        meetingLabel: meetingLabel(bank, event, decidedAt, calendar),
+        ...result,
+        url: polymarketEventUrl(event.slug),
+        path: meetingPath(bank, meetingKey(bank, decidedAt)),
       };
-    }),
-  );
+      return [{ meeting, winnerTitle: winner.groupItemTitle, event }];
+    })
+    .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
+}
 
-  const valid = scored
-    .filter((s) => s !== null)
-    .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt))
-    .slice(-MAX_MEETINGS);
+// The market's leading outcome at each horizon before a settled meeting; null before
+// the market opened. Settled markets don't change, so this is asked for only once.
+async function getCalls(event: GammaEvent): Promise<(string | null)[]> {
+  "use cache";
+  cacheLife("max");
+
+  const markets = event.markets.filter((m) => m.closedTime);
+  const resolvedAt = Math.max(...markets.map((m) => parseClosedTime(m.closedTime!)));
+  const histories = await Promise.all(
+    markets.map(async (m) => ({
+      title: m.groupItemTitle,
+      history: await getDailyPrices((JSON.parse(m.clobTokenIds) as string[])[0]),
+    })),
+  );
+  return HORIZONS.map(({ seconds }) => {
+    let leader: { title: string; p: number } | null = null;
+    for (const { title, history } of histories) {
+      const snapshot = history.findLast((pt) => pt.t <= resolvedAt - seconds);
+      if (snapshot && (!leader || snapshot.p > leader.p)) {
+        leader = { title, p: snapshot.p };
+      }
+    }
+    return leader?.title ?? null;
+  });
+}
+
+// One settled meeting with the market's forecast at each horizon. Meeting pages ask
+// for theirs alone, so each costs a handful of requests, not the whole history.
+export async function scoreMeeting(s: Settled): Promise<DecidedMeeting> {
+  const calls = await getCalls(s.event);
+  return {
+    meeting: s.meeting,
+    winnerTitle: s.winnerTitle,
+    calls,
+    forecast: calls.map((call) => (call === null ? null : describe(call))),
+  };
+}
+
+// Every settled meeting, scored, oldest first.
+async function getDecidedMeetings(bankId: BankId): Promise<DecidedMeeting[]> {
+  "use cache";
+  cacheLife("hours");
+
+  return Promise.all((await getSettledMeetings(bankId)).map(scoreMeeting));
+}
+
+// Did the market's leading outcome match the result? Mirrors Polymarket's accuracy methodology.
+export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
+  const valid = (await getDecidedMeetings(bankId)).slice(-MAX_MEETINGS);
 
   return {
     horizons: HORIZONS.map(({ label }, i) => {

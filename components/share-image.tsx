@@ -1,6 +1,9 @@
 import { ImageResponse } from "next/og";
 import { FlagImage } from "@/components/flag";
+import type { Meeting } from "@/lib/accuracy";
 import { BANKS, type BankId } from "@/lib/banks";
+import type { FlagCode } from "@/lib/flags";
+import { monthLabel } from "@/lib/meeting-path";
 import { getNextDecision, type Direction } from "@/lib/polymarket";
 
 export const shareImageSize = { width: 1200, height: 630 };
@@ -27,6 +30,54 @@ const RAISE = 70;
 export async function shareImage(bankId: BankId) {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
+  return card({
+    badge: `${bank.committee} meeting · ${d.meetingLabel}`,
+    flag: bank.flag,
+    title: `NEXT ${bank.shortName.toUpperCase()} RATE DECISION`,
+    outcome: d.implied,
+  });
+}
+
+// A decided meeting: the result, and whether our forecast the day before called it.
+export function resultImage(
+  bankId: BankId,
+  m: Meeting,
+  forecast: { label: string; direction: Direction } | null,
+) {
+  const bank = BANKS[bankId];
+  return card({
+    badge: `${bank.committee} meeting · ${m.meetingLabel}`,
+    flag: bank.flag,
+    title: `${bank.shortName.toUpperCase()} RATE DECISION`,
+    outcome: m,
+    forecast: forecast && { label: forecast.label, correct: forecast.label === m.label },
+  });
+}
+
+// Decided, but not settled yet: no outcome to show, and never the next meeting's.
+export function pendingImage(bankId: BankId, key: string) {
+  const bank = BANKS[bankId];
+  return card({
+    badge: `${bank.committee} meeting · ${monthLabel(key)}`,
+    flag: bank.flag,
+    title: `${bank.shortName.toUpperCase()} RATE DECISION`,
+    outcome: { label: "Decided", direction: "hold" },
+  });
+}
+
+function card({
+  badge,
+  flag,
+  title,
+  outcome,
+  forecast,
+}: {
+  badge: string;
+  flag: FlagCode;
+  title: string;
+  outcome: { label: string; direction: Direction };
+  forecast?: { label: string; correct: boolean } | null;
+}) {
   return new ImageResponse(
     (
       <div
@@ -48,37 +99,64 @@ export async function shareImage(bankId: BankId) {
             borderRadius: 999,
             fontSize: 38,
             fontWeight: 500,
-            ...BADGES[d.implied.direction],
+            ...BADGES[outcome.direction],
           }}
         >
-          {`${bank.committee} meeting · ${d.meetingLabel}`}
+          {badge}
         </div>
         <div
           style={{
             display: "flex",
             alignItems: "center",
             gap: 20,
-            marginTop: 40,
+            marginTop: forecast ? 28 : 40,
             fontSize: 36,
             letterSpacing: 6,
             color: "#71717a",
           }}
         >
-          <FlagImage code={bank.flag} width={60} />
-          {`NEXT ${bank.shortName.toUpperCase()} RATE DECISION`}
+          <FlagImage code={flag} width={60} />
+          {title}
         </div>
         <div
           style={{
             display: "flex",
-            marginTop: 8,
-            fontSize: 170,
+            marginTop: forecast ? 0 : 8,
+            fontSize: forecast ? 150 : 170,
             fontWeight: 700,
             lineHeight: 1.1,
-            color: COLORS[d.implied.direction],
+            color: COLORS[outcome.direction],
           }}
         >
-          {d.implied.label}
+          {outcome.label}
         </div>
+        {forecast && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              fontSize: 40,
+              fontWeight: 500,
+              color: "#52525b",
+            }}
+          >
+            {/* A check or a cross: the default font has no such symbols. */}
+            <svg
+              width={44}
+              height={44}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={forecast.correct ? "#059669" : "#e11d48"}
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d={forecast.correct ? "M20 6 9 17l-5-5" : "M18 6 6 18M6 6l12 12"} />
+            </svg>
+            {`We predicted ${forecast.label}`}
+          </div>
+        )}
       </div>
     ),
     shareImageSize,
