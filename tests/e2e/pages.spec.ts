@@ -123,7 +123,8 @@ test.describe("meeting pages", () => {
     await expect(page.getByText(/^This page is about/)).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /^https:\/\/[^/]+$/,
+      // The site's root: the production domain, or localhost where no site URL is set.
+      /^https?:\/\/[^/]+$/,
     );
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       "content",
