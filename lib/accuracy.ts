@@ -238,17 +238,18 @@ export async function scoreMeeting(s: Settled): Promise<DecidedMeeting> {
   };
 }
 
-// Every settled meeting, scored, oldest first.
+// The last settled meetings, scored, oldest first. Only those the track record shows,
+// so a build fetches as few price histories as it can.
 async function getDecidedMeetings(bankId: BankId): Promise<DecidedMeeting[]> {
   "use cache";
   cacheLife("hours");
 
-  return Promise.all((await getSettledMeetings(bankId)).map(scoreMeeting));
+  return Promise.all((await getSettledMeetings(bankId)).slice(-MAX_MEETINGS).map(scoreMeeting));
 }
 
 // Did the market's leading outcome match the result? Mirrors Polymarket's accuracy methodology.
 export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
-  const valid = (await getDecidedMeetings(bankId)).slice(-MAX_MEETINGS);
+  const valid = await getDecidedMeetings(bankId);
 
   return {
     horizons: HORIZONS.map(({ label }, i) => {

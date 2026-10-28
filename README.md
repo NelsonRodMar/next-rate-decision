@@ -56,7 +56,7 @@ Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision i
 - **Before the decision** it shows the same live forecast as the bank's page. Its canonical link points to the bank's page, so the two don't compete in search results.
 - **After the decision** it shows the result, our forecast the day before (the market's most likely outcome then, as in the track record) with ✓ or ✗, the track record with this meeting's tile marked, and the bank's FAQ, which leads on to its next meeting. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
 - **Between the announcement and Polymarket settling the market** (usually a few hours), it says the decision is out and the result is coming.
-- The Share button links here, and the track record's tiles link to past meetings. Pages and share images are built ahead for every meeting; a meeting decided after a deploy is built on its first visit. Any other `/<word>/<word>` address is not found.
+- The Share button links here, and the track record's tiles link to past meetings. The next meeting's page and share image are built ahead; past meetings are built on their first visit, then cached, so a slow Polymarket can't fail a deploy. Any other `/<word>/<word>` address is not found.
 
 ### Across the site
 
