@@ -1,0 +1,55 @@
+# An AI review of each pull request, posted as comments. It runs once, when the PR is
+# opened or marked ready; comment "@claude review" on the PR for another pass. Tests are
+# left to the Check workflow, and Dependabot PRs and text-only changes are skipped, to
+# keep token use low.
+name: Review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+    paths-ignore: ["**.md", "public/**"]
+  issue_comment:
+    types: [created]
+
+jobs:
+  review:
+    if: |
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+       github.actor != 'dependabot[bot]') ||
+      (github.event.issue.pull_request && github.event.comment.user.login == github.repository_owner &&
+       contains(github.event.comment.body, '@claude review'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Here rather than on the workflow, so an unrelated comment can't cancel a running review.
+    concurrency:
+      group: review-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+      # A comment's workflow starts on main, but the review should read the PR's code.
+      - if: github.event_name == 'issue_comment'
+        run: gh pr checkout "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ env.PR_NUMBER }}
+            The PR branch is checked out in the current directory. Review the PR's diff
+            (`gh pr diff`). Report real bugs only: logic errors, unhandled failures of
+            Polymarket or the central banks' data, wrong dates or time zones, leaked secrets,
+            and anything that breaks EU privacy rules (cookies, non-EU hosts). Ignore style.
+            Use `mcp__github_inline_comment__create_inline_comment` (with `confirmed: true`)
+            for specific lines and `gh pr comment` for the summary. If you find nothing, say
+            so in one line. Only post GitHub comments; don't submit review text as messages.
+          claude_args: |
+            --model sonnet --max-turns 15
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
