@@ -13,10 +13,12 @@ import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
 import { meetingPath } from "@/lib/meeting-path";
 import { getNextDecision, type Decision } from "@/lib/polymarket";
+import { getPolicyRate, type PolicyRate } from "@/lib/rates";
 import { reminderLinks } from "@/lib/reminder";
 import { shareLinks } from "@/lib/share";
 import { SITE_NAME, SITE_URL, X_HANDLE, X_URL } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
+import { MONTHS } from "@/lib/time";
 
 // "Announced Wednesday, October 28 at 2:00 PM ET", or for banks with no fixed time
 // "Expected Friday, October 30, around 12:00 PM Tokyo time".
@@ -54,16 +56,62 @@ const announcementTime = (bank: Bank) => {
   return `${approximate ? "around" : "at"} ${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
 };
 
-const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
-const pageUrl = (bank: Bank) => (bank.path === "/" ? SITE_URL : `${SITE_URL}${bank.path}`);
+export const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
+export const pageUrl = (bank: Bank) =>
+  bank.path === "/" ? SITE_URL : `${SITE_URL}${bank.path}`;
 
-// The FAQ under every page of a bank: its next meeting, then bank-specific questions.
-export function bankFaq(bank: Bank, d: Decision) {
+export const WEBSITE = { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, sameAs: [X_URL] };
+
+export const faqJsonLd = (faq: { q: string; a: string }[]) => ({
+  "@type": "FAQPage",
+  mainEntity: faq.map(({ q, a }) => ({
+    "@type": "Question",
+    name: q,
+    acceptedAnswer: { "@type": "Answer", text: a },
+  })),
+});
+
+// Structured data for search engines, escaped so text can't close the script tag.
+export function JsonLd({ graph }: { graph: object[] }) {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(
+          /</g,
+          "\\u003c",
+        ),
+      }}
+    />
+  );
+}
+
+// "2026-10-27" → "October 27, 2026".
+const formatIsoDay = (day: string) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${MONTHS[month - 1]} ${date}, ${year}`;
+};
+
+// "The Federal Reserve's target range for the federal funds rate is 3.75% to 4.00%, as of
+// October 27, 2026."
+const currentRate = (bank: Bank, rate: PolicyRate) => {
+  const whose = `${subject(bank)}'s ${bank.rateName}`;
+  if (rate.since) return `${whose} has been ${rate.value} since ${formatIsoDay(rate.since)}.`;
+  return `${whose} is ${rate.value}${rate.asOf ? `, as of ${formatIsoDay(rate.asOf)}` : ""}.`;
+};
+
+// The FAQ under every page of a bank: its next meeting and current rate, then
+// bank-specific questions. Without the rate (its source unreachable), that question is
+// left out.
+export function bankFaq(bank: Bank, d: Decision, rate: PolicyRate | null) {
   return [
     {
       q: `What is the next ${bank.shortName} rate decision?`,
       a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
     },
+    ...(rate
+      ? [{ q: `What is the current ${bank.shortName} interest rate?`, a: currentRate(bank, rate) }]
+      : []),
     {
       q: `When is the next ${bank.committee} meeting?`,
       a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is ${bank.announcement.approximate ? "usually " : ""}announced ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}${bank.announcement.approximate ? `, when the meeting ends (${bank.article} ${bank.name} sets no fixed time)` : ""}, ${bank.alongside}.`,
@@ -102,46 +150,32 @@ export async function decisionMetadata(bankId: BankId, meeting?: string): Promis
 
 export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meeting?: string }) {
   const bank = BANKS[bankId];
-  const [d, accuracy] = await Promise.all([
+  const [d, accuracy, rate] = await Promise.all([
     getNextDecision(bankId),
     // The accuracy section is a nice-to-have: hide it rather than fail the page.
     getAccuracy(bankId).catch(() => null),
+    getPolicyRate(bankId),
   ]);
   const theme = THEMES[d.implied.direction];
 
-  const faq = bankFaq(bank, d);
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebPage",
-        "@id": `${pageUrl(bank)}#webpage`,
-        url: pageUrl(bank),
-        name: pageTitle(bank),
-        description: `Expected outcome of the ${d.meetingLabel} ${bank.committee} meeting: ${d.implied.label}.`,
-        dateModified: d.updatedAt,
-        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, sameAs: [X_URL] },
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: faq.map(({ q, a }) => ({
-          "@type": "Question",
-          name: q,
-          acceptedAnswer: { "@type": "Answer", text: a },
-        })),
-      },
-    ],
-  };
+  const faq = bankFaq(bank, d, rate);
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <AutoRefresh />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
+      <JsonLd
+        graph={[
+          {
+            "@type": "WebPage",
+            "@id": `${pageUrl(bank)}#webpage`,
+            url: pageUrl(bank),
+            name: pageTitle(bank),
+            description: `Expected outcome of the ${d.meetingLabel} ${bank.committee} meeting: ${d.implied.label}.`,
+            dateModified: d.updatedAt,
+            isPartOf: WEBSITE,
+          },
+          faqJsonLd(faq),
+        ]}
       />
 
       <SiteHeader bankId={bankId} home={bank.path === "/" && !meeting} />

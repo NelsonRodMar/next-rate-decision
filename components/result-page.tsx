@@ -1,14 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
-import { bankFaq, Faq, SiteFooter, SiteHeader } from "@/components/decision-page";
+import {
+  bankFaq,
+  Faq,
+  faqJsonLd,
+  JsonLd,
+  pageTitle as bankPageTitle,
+  pageUrl,
+  SiteFooter,
+  SiteHeader,
+  WEBSITE,
+} from "@/components/decision-page";
 import { Flag } from "@/components/flag";
 import { ShareButton } from "@/components/share-button";
-import { getAccuracy, type Meeting } from "@/lib/accuracy";
+import { getAccuracy, HORIZONS, type Meeting, type Odds } from "@/lib/accuracy";
 import { BANKS, subject, type BankId } from "@/lib/banks";
-import { meetingPath, monthLabel } from "@/lib/meeting-path";
-import { resultSummary } from "@/lib/meetings";
+import { meetingPath, meetingUrl, monthLabel } from "@/lib/meeting-path";
+import { oddsStory, resultSummary } from "@/lib/meetings";
 import { getNextDecision, type Direction } from "@/lib/polymarket";
+import { getPolicyRate } from "@/lib/rates";
 import { resultShareLinks } from "@/lib/share";
 import { SITE_NAME, X_HANDLE } from "@/lib/site";
 import { CARD, THEMES } from "@/lib/theme";
@@ -24,8 +35,14 @@ const HEADLINES: Record<Direction, string> = {
 const PILL =
   "flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-4 py-2 text-sm font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300";
 
+// Full month names, as people search: "Fed Rate Decision, September 15-16, 2026: Hike 25 bps".
 const pageTitle = (bankId: BankId, m: Meeting) =>
-  `${BANKS[bankId].shortName} Rate Decision, ${m.meetingLabel}: ${m.label}`;
+  `${BANKS[bankId].shortName} Rate Decision, ${m.meetingLongLabel}: ${m.label}`;
+
+const description = (bankId: BankId, m: Meeting, forecast: Forecast) => {
+  const bank = BANKS[bankId];
+  return `${subject(bank)} ${resultSummary(m)} at the ${m.meetingLongLabel} ${bank.committee} meeting.${forecast ? ` Our forecast a week before: ${forecast.label}.` : ""}`;
+};
 
 export function resultMetadata(
   bankId: BankId,
@@ -35,50 +52,77 @@ export function resultMetadata(
 ): Metadata {
   const bank = BANKS[bankId];
   const title = pageTitle(bankId, m);
-  const description = `${subject(bank)} ${resultSummary(m)} at the ${m.meetingLabel} ${bank.committee} meeting.${forecast ? ` Our forecast the day before: ${forecast.label}.` : ""}`;
+  const about = description(bankId, m, forecast);
   return {
     title: { absolute: title },
-    description,
+    description: about,
     alternates: { canonical: meetingPath(bank, key) },
     openGraph: {
       type: "website",
       url: meetingPath(bank, key),
       siteName: SITE_NAME,
       title,
-      description,
+      description: about,
     },
     twitter: {
       card: "summary_large_image",
       site: `@${X_HANDLE}`,
       title,
-      description,
+      description: about,
     },
   };
 }
 
-// A decided meeting: the result, the forecast the day before, the track record and the
-// bank's FAQ, which leads on to its next meeting.
+// A decided meeting: the result, the forecast a week before, how the odds moved, the
+// track record and the bank's FAQ, which leads on to its next meeting.
 export async function ResultPage({
   bankId,
+  meetingKey: key,
   meeting: m,
   forecast,
+  odds,
 }: {
   bankId: BankId;
+  meetingKey: string; // "2026-09"
   meeting: Meeting;
   forecast: Forecast;
+  odds: Odds | null;
 }) {
   const bank = BANKS[bankId];
-  const [accuracy, next] = await Promise.all([
+  const [accuracy, next, rate] = await Promise.all([
     getAccuracy(bankId).catch(() => null),
     // Without the next meeting, the FAQ keeps its bank-specific answers.
     getNextDecision(bankId).catch(() => null),
+    getPolicyRate(bankId),
   ]);
-  const faq = next ? bankFaq(bank, next) : (bank.faq ?? []);
+  const faq = next ? bankFaq(bank, next, rate) : (bank.faq ?? []);
   const theme = THEMES[m.direction];
   const correct = forecast?.label === m.label;
+  const url = meetingUrl(bank, key);
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
+      <JsonLd
+        graph={[
+          {
+            "@type": "WebPage",
+            "@id": `${url}#webpage`,
+            url,
+            name: pageTitle(bankId, m),
+            description: description(bankId, m, forecast),
+            datePublished: m.decidedAt,
+            isPartOf: WEBSITE,
+            breadcrumb: {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: bankPageTitle(bank), item: pageUrl(bank) },
+                { "@type": "ListItem", position: 2, name: monthLabel(key), item: url },
+              ],
+            },
+          },
+          ...(faq.length ? [faqJsonLd(faq)] : []),
+        ]}
+      />
       <SiteHeader bankId={bankId} home={false} />
 
       <main className="flex flex-1 flex-col">
@@ -90,13 +134,13 @@ export async function ResultPage({
           <span
             className={`animate-fade-up rounded-full px-4 py-1.5 text-sm font-medium ${theme.badge}`}
           >
-            {bank.committee} meeting · {m.meetingLabel}
+            {bank.committee} meeting · {m.meetingLongLabel}
           </span>
 
           <div className="flex flex-col items-center gap-4">
             <h1 className="flex animate-fade-up items-center gap-2.5 text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
               <Flag code={bank.flag} />
-              {bank.shortName} Rate Decision
+              {bank.shortName} Rate Decision · {monthLabel(key)}
             </h1>
             <div className="flex h-20 animate-fade-up items-center gap-4 [animation-delay:160ms] sm:h-34 sm:gap-6">
               <span
@@ -152,8 +196,8 @@ export async function ResultPage({
                   <path d={correct ? "M20 6 9 17l-5-5" : "M18 6 6 18M6 6l12 12"} />
                 </svg>
                 {correct
-                  ? `We predicted ${forecast.label} the day before`
-                  : `We predicted ${forecast.label} the day before: we missed this one`}
+                  ? `We predicted ${forecast.label} 1 week before`
+                  : `We predicted ${forecast.label} 1 week before: we missed this one`}
               </p>
             )}
             <ShareButton bank={bankId} share={resultShareLinks(bank, m)} />
@@ -161,6 +205,7 @@ export async function ResultPage({
         </section>
 
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-16">
+          {odds && <OddsMoves bankId={bankId} meeting={m} odds={odds} />}
           {accuracy && (
             <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} current={m.path} />
           )}
@@ -170,6 +215,54 @@ export async function ResultPage({
 
       <SiteFooter bankId={bankId} url={m.url} />
     </div>
+  );
+}
+
+const percent = (p: number | null) => (p === null ? "–" : `${Math.round(p * 100)}%`);
+
+// The odds before the decision, in words and at each horizon of the track record.
+function OddsMoves({ bankId, meeting: m, odds }: { bankId: BankId; meeting: Meeting; odds: Odds }) {
+  const story = oddsStory(BANKS[bankId], odds, m.decidedAt);
+  if (story.length === 0) return null;
+  return (
+    <section aria-labelledby="odds-heading" className={`${CARD} gap-4`}>
+      <h2 id="odds-heading" className="text-base font-semibold tracking-tight">
+        How the odds moved before the decision
+      </h2>
+      <p className="text-sm leading-6 text-muted">{story.join(" ")}</p>
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="text-xs text-muted">
+            <th scope="col" className="pb-2 text-left font-medium">
+              Outcome
+            </th>
+            {HORIZONS.map(({ label }) => (
+              <th key={label} scope="col" className="pb-2 text-right font-medium">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {odds.outcomes.map(({ label, won, odds: row }) => (
+            <tr
+              key={label}
+              className={`border-t border-black/5 dark:border-white/10 ${won ? "font-semibold text-foreground" : "text-zinc-600 dark:text-zinc-300"}`}
+            >
+              <th scope="row" className="py-2 text-left font-[inherit]">
+                <span className="whitespace-nowrap">{label}</span>
+                {won && <span className="ml-2 text-xs font-medium text-muted">Result</span>}
+              </th>
+              {row.map((p, i) => (
+                <td key={HORIZONS[i].label} className="py-2 text-right">
+                  {percent(p)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

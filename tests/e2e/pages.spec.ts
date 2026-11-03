@@ -18,12 +18,16 @@ for (const bank of BANK_PAGES) {
     await expect(page.getByText(new RegExp(`^${bank.committee} meeting · `))).toBeVisible();
     await expect(page.getByText(/^(Announced|Expected) [A-Z][a-z]+day, /)).toBeVisible();
 
-    // The other banks' upcoming decisions and the FAQ.
+    // The other banks' upcoming decisions and the FAQ, with the rate from the bank's own
+    // data: this fails if a bank changes its site in a way we can no longer read.
     const strip = page.getByRole("navigation", { name: "Upcoming rate decisions" });
     await expect(strip.getByRole("link").first()).toBeAttached();
     await expect(
       page.getByRole("heading", { name: new RegExp(`^When is the next .+ meeting\\?$`) }),
     ).toBeAttached();
+    const rate = page.getByRole("heading", { name: /^What is the current .+ interest rate\?$/ });
+    await expect(rate).toBeAttached();
+    await expect(rate.locator("+ p")).toHaveText(/ (is|has been) (around )?\d+\.\d{2}%/);
     await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   });
 }
@@ -139,7 +143,9 @@ test.describe("meeting pages", () => {
     expect(href).toMatch(/^\/ecb\/\d{4}-\d{2}$/);
     await square.click();
     await expect(page).toHaveURL(href!);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("ECB Rate Decision");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      /^ECB Rate Decision · [A-Z][a-z]+ \d{4}$/,
+    );
   });
 
   test("a decided meeting shows its result and our forecast", async ({ page, isMobile }) => {
@@ -154,10 +160,27 @@ test.describe("meeting pages", () => {
       if ((await page.title()).startsWith("Page not found")) continue;
       found = true;
       expect(response?.status()).toBe(200);
-      await expect(page).toHaveTitle(/^BoE Rate Decision, .+: (Hold|Cut|Hike)/);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("BoE Rate Decision");
+      // Full month names, as people search for them.
+      const monthName = d.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+      await expect(page).toHaveTitle(
+        new RegExp(`^BoE Rate Decision, ${monthName} \\d+, \\d{4}: (Hold|Cut|Hike)`),
+      );
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        `BoE Rate Decision · ${monthName} ${d.getUTCFullYear()}`,
+      );
       await expect(page.getByText(/^Rates (went down|stayed the same|went up)$/)).toBeVisible();
-      await expect(page.getByText(/^We predicted .+ the day before/)).toBeVisible();
+      await expect(page.getByText(/^We predicted .+ 1 week before/)).toBeVisible();
+      // How the odds moved, in words and at each horizon, with the result marked.
+      const odds = page.getByRole("region", { name: "How the odds moved before the decision" });
+      await expect(odds.getByText(/^(A month before the decision|When the market opened)/)).toBeVisible();
+      await expect(odds.getByRole("columnheader", { name: "1 day before" })).toBeVisible();
+      await expect(odds.getByRole("rowheader", { name: /Result$/ })).toHaveCount(1);
+      // Structured data, with a breadcrumb back to the bank's page.
+      const jsonLd = JSON.parse(
+        (await page.locator('script[type="application/ld+json"]').textContent())!,
+      );
+      const webPage = jsonLd["@graph"].find((g: { "@type": string }) => g["@type"] === "WebPage");
+      expect(webPage.breadcrumb.itemListElement[1].item).toMatch(new RegExp(`${path}$`));
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         new RegExp(`${path}$`),

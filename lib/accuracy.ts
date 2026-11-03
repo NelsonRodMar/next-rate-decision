@@ -42,6 +42,7 @@ type PricePoint = { t: number; p: number };
 export type Meeting = {
   decidedAt: string; // ISO, when the bank announced the decision
   meetingLabel: string; // dates from the bank's calendar, e.g. "Sep 15-16, 2026"
+  meetingLongLabel: string; // the same, e.g. "September 15-16, 2026"
   label: string; // e.g. "Cut 25 bps"
   direction: Direction;
   url: string; // the meeting's market on Polymarket
@@ -92,25 +93,29 @@ function decisionDate(bank: Bank, event: GammaEvent) {
   return decisionMoment(bank, end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
 }
 
-// The bank's own dates for the meeting. Calendars that only list upcoming meetings
-// (Bank of England, ECB) fall back to the dates in the market's description, then
-// to the decision day.
-function meetingLabel(
+// The bank's own dates for the meeting, short and long. Calendars that only list
+// upcoming meetings (Bank of England, ECB) fall back to the dates in the market's
+// description, then to the decision day.
+function meetingLabels(
   bank: Bank,
   event: GammaEvent,
   decidedAt: string,
   calendar: CalendarMeeting[],
 ) {
-  return (
-    findMeeting(calendar, decidedAt, bank.timeZone)?.shortLabel ??
-    meetingFromDescription(bank, event.description)?.meeting.shortLabel ??
+  const listed =
+    findMeeting(calendar, decidedAt, bank.timeZone) ??
+    meetingFromDescription(bank, event.description)?.meeting;
+  const day = (month: "short" | "long") =>
     new Date(decidedAt).toLocaleDateString("en-US", {
-      month: "short",
+      month,
       day: "numeric",
       year: "numeric",
       timeZone: bank.timeZone,
-    })
-  );
+    });
+  return {
+    meetingLabel: listed?.shortLabel ?? day("short"),
+    meetingLongLabel: listed?.label ?? day("long"),
+  };
 }
 
 async function getResolvedEvents(bank: Bank) {
@@ -190,7 +195,7 @@ export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
       const decidedAt = decisionDate(bank, event);
       const meeting = {
         decidedAt,
-        meetingLabel: meetingLabel(bank, event, decidedAt, calendar),
+        ...meetingLabels(bank, event, decidedAt, calendar),
         ...result,
         url: polymarketEventUrl(event.slug),
         path: meetingPath(bank, meetingKey(bank, decidedAt)),
@@ -200,30 +205,84 @@ export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
     .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
 }
 
+type History = { title: string; history: PricePoint[] };
+
+// Every outcome's daily prices for a settled meeting, and when its market resolved.
+async function getHistories(event: GammaEvent) {
+  const markets = event.markets.filter((m) => m.closedTime);
+  const resolvedAt = Math.max(...markets.map((m) => parseClosedTime(m.closedTime!)));
+  const histories: History[] = await Promise.all(
+    markets.map(async (m) => ({
+      title: m.groupItemTitle,
+      history: await getDailyPrices((JSON.parse(m.clobTokenIds) as string[])[0]),
+    })),
+  );
+  return { resolvedAt, histories };
+}
+
+// The leading outcome at a moment (unix seconds); null before the market opened.
+function leaderAt(histories: History[], t: number) {
+  let leader: { title: string; p: number } | null = null;
+  for (const { title, history } of histories) {
+    const snapshot = history.findLast((pt) => pt.t <= t);
+    if (snapshot && (!leader || snapshot.p > leader.p)) leader = { title, p: snapshot.p };
+  }
+  return leader;
+}
+
 // The market's leading outcome at each horizon before a settled meeting; null before
 // the market opened. Settled markets don't change, so this is asked for only once.
 async function getCalls(event: GammaEvent): Promise<(string | null)[]> {
   "use cache";
   cacheLife("max");
 
-  const markets = event.markets.filter((m) => m.closedTime);
-  const resolvedAt = Math.max(...markets.map((m) => parseClosedTime(m.closedTime!)));
-  const histories = await Promise.all(
-    markets.map(async (m) => ({
-      title: m.groupItemTitle,
-      history: await getDailyPrices((JSON.parse(m.clobTokenIds) as string[])[0]),
+  const { resolvedAt, histories } = await getHistories(event);
+  return HORIZONS.map(({ seconds }) => leaderAt(histories, resolvedAt - seconds)?.title ?? null);
+}
+
+// How the odds moved before a decided meeting.
+export type Odds = {
+  // Each outcome's probability at each horizon (null before the market opened), the
+  // most likely the day before first.
+  outcomes: { label: string; won: boolean; odds: (number | null)[] }[];
+  // The leading outcome on each day of the market until the day before, oldest first.
+  // The last one is our forecast the day before.
+  leaders: { t: number; label: string; p: number }[];
+};
+
+async function getOddsByTitle(event: GammaEvent) {
+  "use cache";
+  cacheLife("max");
+
+  const { resolvedAt, histories } = await getHistories(event);
+  const dayBefore = resolvedAt - 86_400;
+  const days = [...new Set(histories.flatMap((h) => h.history.map((pt) => pt.t)))]
+    .filter((t) => t <= dayBefore)
+    .sort((a, b) => a - b);
+  return {
+    outcomes: histories.map(({ title, history }) => ({
+      title,
+      odds: HORIZONS.map(
+        ({ seconds }) => history.findLast((pt) => pt.t <= resolvedAt - seconds)?.p ?? null,
+      ),
     })),
-  );
-  return HORIZONS.map(({ seconds }) => {
-    let leader: { title: string; p: number } | null = null;
-    for (const { title, history } of histories) {
-      const snapshot = history.findLast((pt) => pt.t <= resolvedAt - seconds);
-      if (snapshot && (!leader || snapshot.p > leader.p)) {
-        leader = { title, p: snapshot.p };
-      }
-    }
-    return leader?.title ?? null;
-  });
+    leaders: days.map((t) => ({ t, ...leaderAt(histories, t)! })),
+  };
+}
+
+// The same price histories as the track record, so it costs no more requests. Outcomes
+// that never got 1% are left out, unless they won.
+export async function getOdds(s: Settled): Promise<Odds> {
+  const { outcomes, leaders } = await getOddsByTitle(s.event);
+  const label = (title: string) => describe(title)?.label ?? title;
+  const last = (odds: (number | null)[]) => odds.at(-1) ?? 0;
+  return {
+    outcomes: outcomes
+      .map(({ title, odds }) => ({ label: label(title), won: title === s.winnerTitle, odds }))
+      .filter(({ won, odds }) => won || odds.some((p) => p !== null && p >= 0.01))
+      .sort((a, b) => last(b.odds) - last(a.odds)),
+    leaders: leaders.map(({ t, title, p }) => ({ t, label: label(title), p })),
+  };
 }
 
 // One settled meeting with the market's forecast at each horizon. Meeting pages ask
