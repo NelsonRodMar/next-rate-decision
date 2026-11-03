@@ -50,6 +50,7 @@ describe("shareLinks", () => {
     const result = resultShareLinks(BANKS.fed, {
       decidedAt: "2026-10-28T18:00:00.000Z",
       meetingLabel: "Oct 27-28, 2026",
+      meetingLongLabel: "October 27-28, 2026",
       label: "Hold",
       direction: "hold",
       url: "https://polymarket.com/event/fed-decision-in-october?via=nextratedecision",

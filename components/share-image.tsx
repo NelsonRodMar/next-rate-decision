@@ -38,7 +38,7 @@ export async function shareImage(bankId: BankId) {
   });
 }
 
-// A decided meeting: the result, and whether our forecast the day before called it.
+// A decided meeting: the result, and whether our forecast a week before called it.
 export function resultImage(
   bankId: BankId,
   m: Meeting,

@@ -18,6 +18,7 @@ export type Bank = {
   flag: FlagCode;
   committee: string; // "FOMC", as in "FOMC meeting · October 27-28, 2026"
   meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
+  rateName: string; // completes "The Federal Reserve's <rateName> is 3.75% to 4.00%"
   timeZone: string; // where the decision is announced
   timeZoneLabel: string; // shown after announcement times
   // Local time on the decision day; approximate when the bank sets no fixed time.
@@ -43,6 +44,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "us",
     committee: "FOMC",
     meetingPhrase: "Federal Open Market Committee (FOMC) meeting",
+    rateName: "target range for the federal funds rate",
     timeZone: "America/New_York",
     timeZoneLabel: "ET",
     announcement: { hour: 14, minute: 0 },
@@ -64,6 +66,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "gb",
     committee: "MPC",
     meetingPhrase: "Monetary Policy Committee (MPC) meeting",
+    rateName: "policy rate, Bank Rate,",
     timeZone: "Europe/London",
     timeZoneLabel: "UK time",
     announcement: { hour: 12, minute: 0 },
@@ -90,6 +93,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "eu",
     committee: "ECB",
     meetingPhrase: "monetary policy meeting of the ECB Governing Council",
+    rateName: "deposit facility rate",
     timeZone: "Europe/Berlin",
     timeZoneLabel: "Frankfurt time",
     announcement: { hour: 14, minute: 15 },
@@ -128,6 +132,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "jp",
     committee: "BoJ",
     meetingPhrase: "Bank of Japan Monetary Policy Meeting (MPM)",
+    rateName: "short-term policy interest rate",
     timeZone: "Asia/Tokyo",
     timeZoneLabel: "Tokyo time",
     // The statement comes out when the meeting ends, usually around noon.
@@ -161,6 +166,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "au",
     committee: "RBA",
     meetingPhrase: "Reserve Bank of Australia Monetary Policy Board meeting",
+    rateName: "cash rate target",
     timeZone: "Australia/Sydney",
     timeZoneLabel: "Sydney time",
     announcement: { hour: 14, minute: 30 },
@@ -193,6 +199,7 @@ export const BANKS: Record<BankId, Bank> = {
     flag: "ca",
     committee: "BoC",
     meetingPhrase: "Bank of Canada interest rate announcement",
+    rateName: "policy interest rate",
     timeZone: "America/Toronto",
     timeZoneLabel: "ET",
     announcement: { hour: 9, minute: 45 },

@@ -24,7 +24,15 @@ export default async function Meeting({ params }: { params: MeetingParams }) {
   const { bankId, meeting, page } = await loadMeeting(params);
   if (page.status === "upcoming") return <DecisionPage bankId={bankId} meeting={meeting} />;
   if (page.status === "decided") {
-    return <ResultPage bankId={bankId} meeting={page.meeting} forecast={page.forecast} />;
+    return (
+      <ResultPage
+        bankId={bankId}
+        meetingKey={meeting}
+        meeting={page.meeting}
+        forecast={page.forecast}
+        odds={page.odds}
+      />
+    );
   }
   return <PendingPage bankId={bankId} meeting={meeting} />;
 }
