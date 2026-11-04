@@ -82,7 +82,7 @@ if (key && analyticsAllowed()) {
     "click",
     (e) => {
       const el = (e.target as Element | null)?.closest<HTMLElement>("[data-track]");
-      if (el?.dataset.track) clicks.set(e, { event: el.dataset.track, props: trackedProperties(el) });
+      if (el?.dataset.track && el.tagName !== "SELECT") clicks.set(e, { event: el.dataset.track, props: trackedProperties(el) });
     },
     { capture: true },
   );
@@ -91,5 +91,13 @@ if (key && analyticsAllowed()) {
   window.addEventListener("click", (e) => {
     const click = clicks.get(e);
     if (click) send(click.event, click.props);
+  });
+  // A dropdown counts when its value changes, sent with what was picked. Opening it isn't
+  // a choice.
+  window.addEventListener("change", (e) => {
+    const el = e.target as HTMLSelectElement;
+    if (el.tagName === "SELECT" && el.dataset.track) {
+      send(el.dataset.track, { ...trackedProperties(el), value: el.value });
+    }
   });
 }

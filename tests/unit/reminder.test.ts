@@ -12,6 +12,7 @@ const decision: Decision = {
     label: "Hold",
     direction: "hold",
     summary: "hold interest rates steady",
+    price: 0.5,
     probability: 0.9,
   },
   url: "https://polymarket.com/event/fed-decision-in-october?via=nextratedecision",

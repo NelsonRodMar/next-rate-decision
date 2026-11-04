@@ -45,8 +45,9 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
 - **Remind me.** Adds the announcement to Google Calendar, Outlook, or Apple Calendar and others through an `.ics` file, with a reminder 15 minutes before.
 - **Share.** Shares the meeting's own page (see [Meeting pages](#meeting-pages)) with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
+- **Brrr.** A pill, with dollar bills flying out like the 404 page's money printer, that shows what $100 on Polymarket would pay on the expected outcome at its current price. Pressing it adds the profit, what $100 on our forecast a week before past meetings would have made (with the winnings rolled over while every call was right, otherwise a fresh $100 per meeting, losses included), and a link to take the position on Polymarket. It's closed on every visit and nothing is stored in the browser.
 - **Live from Polymarket.** A badge in the footer links to the meeting's market.
-- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its meeting page.
+- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's most recent meetings: 15 at first, 9 on phones so they fit on one line (fewer where Polymarket's history is shorter), or as many as a visitor picks, and the Brrr pill's figures follow. Each past decision is a tile with its official meeting dates, linking to its meeting page.
 - **FAQ.** The next decision, the bank's current rate (from its own data, with the date it applies to) and when the next decision is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
 ### Meeting pages
@@ -64,7 +65,7 @@ Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision i
 - **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
 - **Installable app.** Phones can add the site to the home screen, where it opens full screen as "Rate Decision": Chrome on Android offers it on its own, and on iPhone it is Share → Add to Home Screen (the Share button opens that same sheet). On Android, a long press on the icon jumps straight to any bank. Manifest in `app/manifest.ts`, iPhone tags and theme color in `app/layout.tsx`.
-- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates) and one per meeting (the result once decided), page titles and descriptions with the expected outcome (worded like the Share text, without the probability), JSON-LD (web page and FAQ; past meetings add a breadcrumb back to the bank's page), `sitemap.xml` (bank pages and every decided meeting's page), `robots.txt` and favicons.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates) and one per meeting (the result once decided), page titles with the expected outcome and decision day, descriptions that say what the page offers (neither mentions odds), JSON-LD (web page and FAQ; past meetings add a breadcrumb back to the bank's page), `sitemap.xml` (bank pages and every decided meeting's page), `robots.txt` and favicons.
 - **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
 - **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 
@@ -89,18 +90,20 @@ flowchart LR
   Q --> P
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
+  S["Saved Polymarket data<br/>data/polymarket.json"] --> A
+  S -->|if Polymarket fails| N
   N --> P["Pages, carousel,<br/>share images, metadata"]
   A --> P
 ```
 
-No API keys or database: every source is public, and nothing is stored. Data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
+No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. If a meeting's decision comes out during the outage, the page says so and hides the pill. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
 
 | Data | Source | Refreshed |
 | --- | --- | --- |
 | Expected decision and probability | Polymarket Gamma API | Every minute |
 | Meeting dates | Each bank's official calendar | Daily |
-| Past results (track record, meeting pages, sitemap) | Polymarket Gamma API | Hourly |
-| Forecasts and odds before each past decision | Polymarket CLOB API (price history) | Once per settled meeting: it no longer changes |
+| Past results (track record, meeting pages, sitemap) | `data/polymarket.json`, plus any newer ones from the Polymarket Gamma API | Hourly |
+| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket CLOB API (price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
 | Current rate | Each bank's own data: the New York Fed's rates API, the ECB Data Portal, the Bank of England's database, the Bank of Japan's home page, the RBA's cash rate page and the Bank of Canada's Valet API | Hourly |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
@@ -138,8 +141,10 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `share_sent` | A way to share picked in that menu | `bank`, `network` (`copy`, `x`, `linkedin`, `telegram`) |
 | `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
+| `track_record_meetings_selected` | How many past decisions to count picked | `bank`, `value` |
 | `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
-| `polymarket_clicked` | The link to Polymarket in the footer | `bank`, `from` (`footer`) |
+| `brrr_toggled` | The Brrr pill pressed | `bank`, `state` (`on`, `off`) |
+| `polymarket_clicked` | A link to Polymarket: in the footer or the Brrr panel | `bank`, `from` (`footer`, `brrr`) |
 | `printer_pressed` | The 404 page's money printer pressed | |
 | `anthem_played` | The 404 page's song link | |
 | `not_found_bank_clicked` | A bank opened from the 404 page | `bank` |
@@ -164,6 +169,8 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (Vitest); `npm run test:watch` reruns them on save |
 | `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
+| `npm run test:latency` | Page speed and what breaks when Polymarket is down, slow or silent; runs on pull requests to `main` |
+| `npm run polymarket` | Saves newly settled meetings and new forecasts to `data/polymarket.json` |
 | `npm run check` | All of the above; runs automatically before every `git push` |
 | `npm run brand` | Regenerate icons and social images from the logo |
 
@@ -179,6 +186,8 @@ Dependencies stay on their latest stable versions: [Dependabot](.github/dependab
 - **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, meeting pages (live, decided, not found), the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
+- **Latency** ([`scripts/check-latency.mjs`](scripts/check-latency.mjs)): how fast pages load, and that nothing breaks, with Polymarket healthy, down, failing, slow or silent, and when deploying during an outage. It takes a few minutes, so it runs on pull requests and pushes to `main`, not before each push.
+
 The first time, install the test browser with `npx playwright install chromium`.
 
 ## Project structure
@@ -193,7 +202,10 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
 | `lib/rates.ts` | Reads each bank's current policy rate from its own data |
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
-| `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, and the track record over the last 15 |
+| `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, for the track record |
+| `lib/track-record.ts`, `components/track-record.tsx` | What the track record adds up to, for the number of meetings a visitor picks |
+| `lib/degen.ts`, `components/degen.tsx`, `components/bills.tsx` | The Brrr pill: what $100 would pay, its panel, and the dollar bills it shares with the 404 page |
+| `lib/saved.ts`, `lib/odds.ts` | Reads `data/polymarket.json`, and the shape of a meeting's odds |
 | `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
@@ -208,6 +220,10 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/flags.ts`, `components/flag.tsx` | Flag shapes (plain data, also used by the banner script) and their SVG components |
 | `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
+| `scripts/update-polymarket.mts` | Updates `data/polymarket.json` |
+| `tsconfig.snapshot.json`, `scripts/next-cache-stub.ts` | Let that script run outside Next.js |
+| `scripts/check-latency.mjs`, `scripts/polymarket-faults.cjs` | `npm run test:latency`, and how it makes Polymarket fail |
+| `.github/workflows/` | `check.yml` (tests), `review.yml` (Claude review), `polymarket.yml` (daily data update), `speed.yml` (timing from GitHub's servers, run by hand) |
 
 ## Adding a central bank
 
@@ -216,6 +232,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), the name of its policy rate, Polymarket filters, calendar and any bank-specific FAQ.
 4. Add a reader for its current rate to `SOURCES` in `lib/rates.ts`, from the bank's own data, and a test with a sample of the response to `tests/unit/rates.test.ts`.
 5. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
+6. Run `npm run polymarket` to save its past meetings and first forecast.
 
 The carousel, meeting pages and the sitemap pick it up automatically.
 

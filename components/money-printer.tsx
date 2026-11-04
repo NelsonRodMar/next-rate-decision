@@ -1,42 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { useBills } from "@/components/bills";
 import { track } from "@/lib/analytics";
 
 const START_TRILLIONS = 4.04; // a nod to the 404
 const PER_PRESS = 1;
-const BILL_MS = 1600; // matches --animate-bill
 const AUTO_MS = 700;
-
-type Bill = { id: number; drift: number; spin: number };
 
 // The 404 page's "0": a money printer that goes brrr. It prints a bill now and then
 // on its own; pressing it prints a burst and adds to the (made up) total.
 // Reduced-motion visitors get a still printer and just the counter.
 export function MoneyPrinter({ className = "" }: { className?: string }) {
-  const [bills, setBills] = useState<Bill[]>([]);
   const [printed, setPrinted] = useState(START_TRILLIONS);
-  const nextId = useRef(0);
-  const calm = useRef(true);
-
-  const print = (count: number) => {
-    if (calm.current) return;
-    const fresh = Array.from({ length: count }, () => ({
-      id: nextId.current++,
-      drift: Math.round((Math.random() - 0.5) * 120),
-      spin: Math.round((Math.random() - 0.5) * 240),
-    }));
-    setBills((b) => [...b, ...fresh]);
-    const ids = new Set(fresh.map((b) => b.id));
-    setTimeout(() => setBills((b) => b.filter((x) => !ids.has(x.id))), BILL_MS);
-  };
+  const { print, flying } = useBills();
 
   useEffect(() => {
-    calm.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (calm.current) return;
     const id = setInterval(() => print(1), AUTO_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [print]);
 
   return (
     <span className={`relative flex flex-col items-center ${className}`}>
@@ -73,16 +55,7 @@ export function MoneyPrinter({ className = "" }: { className?: string }) {
         </span>
       </button>
 
-      {bills.map(({ id, drift, spin }) => (
-        <span
-          key={id}
-          aria-hidden
-          style={{ "--drift": `${drift}px`, "--spin": `${spin}deg` } as CSSProperties}
-          className="pointer-events-none absolute left-1/2 top-[70%] grid h-5 w-10 animate-bill place-items-center rounded-[3px] border border-emerald-600/40 bg-emerald-100 font-mono text-[11px] font-bold text-emerald-700 shadow-sm dark:bg-emerald-900 dark:text-emerald-200"
-        >
-          $
-        </span>
-      ))}
+      {flying}
 
       <span
         aria-live="polite"

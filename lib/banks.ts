@@ -19,6 +19,7 @@ export type Bank = {
   committee: string; // "FOMC", as in "FOMC meeting · October 27-28, 2026"
   meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
   rateName: string; // completes "The Federal Reserve's <rateName> is 3.75% to 4.00%"
+  rateShortName: string; // completes "the current <rateShortName>" in search results
   timeZone: string; // where the decision is announced
   timeZoneLabel: string; // shown after announcement times
   // Local time on the decision day; approximate when the bank sets no fixed time.
@@ -45,6 +46,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "FOMC",
     meetingPhrase: "Federal Open Market Committee (FOMC) meeting",
     rateName: "target range for the federal funds rate",
+    rateShortName: "federal funds rate",
     timeZone: "America/New_York",
     timeZoneLabel: "ET",
     announcement: { hour: 14, minute: 0 },
@@ -52,8 +54,24 @@ export const BANKS: Record<BankId, Bank> = {
     keywords: ["next fed rate decision", "fed rate decision", "FOMC meeting", "fed interest rate"],
     polymarket: {
       seriesSlug: "fomc",
-      history: [{ tag_slug: "fed-rates" }],
-      title: /^fed decision in/i,
+      history: [
+        { tag_slug: "fed-rates" },
+        // Older than that tag. Polymarket's markets before March 2023 have no winner or no
+        // prices left to read. The wider "fed" tag would add a duplicate of September 2026.
+        ...[
+          "march-2023",
+          "may-2023",
+          "june-2023",
+          "july-2023",
+          "september-2023",
+          "november-2023",
+          "december-2023",
+          "january-2024",
+          "march-2024",
+        ].map((month) => ({ slug: `fed-interest-rates-${month}` })),
+      ],
+      // "Fed Interest Rates: May 2024" until November 2024, then "Fed decision in December?".
+      title: /^fed (decision in|interest rates)/i,
     },
     calendar: getFedCalendar,
   },
@@ -67,6 +85,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "MPC",
     meetingPhrase: "Monetary Policy Committee (MPC) meeting",
     rateName: "policy rate, Bank Rate,",
+    rateShortName: "Bank Rate",
     timeZone: "Europe/London",
     timeZoneLabel: "UK time",
     announcement: { hour: 12, minute: 0 },
@@ -94,6 +113,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "ECB",
     meetingPhrase: "monetary policy meeting of the ECB Governing Council",
     rateName: "deposit facility rate",
+    rateShortName: "deposit facility rate",
     timeZone: "Europe/Berlin",
     timeZoneLabel: "Frankfurt time",
     announcement: { hour: 14, minute: 15 },
@@ -133,6 +153,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "BoJ",
     meetingPhrase: "Bank of Japan Monetary Policy Meeting (MPM)",
     rateName: "short-term policy interest rate",
+    rateShortName: "policy rate",
     timeZone: "Asia/Tokyo",
     timeZoneLabel: "Tokyo time",
     // The statement comes out when the meeting ends, usually around noon.
@@ -167,6 +188,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "RBA",
     meetingPhrase: "Reserve Bank of Australia Monetary Policy Board meeting",
     rateName: "cash rate target",
+    rateShortName: "cash rate",
     timeZone: "Australia/Sydney",
     timeZoneLabel: "Sydney time",
     announcement: { hour: 14, minute: 30 },
@@ -200,6 +222,7 @@ export const BANKS: Record<BankId, Bank> = {
     committee: "BoC",
     meetingPhrase: "Bank of Canada interest rate announcement",
     rateName: "policy interest rate",
+    rateShortName: "policy rate",
     timeZone: "America/Toronto",
     timeZoneLabel: "ET",
     announcement: { hour: 9, minute: 45 },
@@ -220,10 +243,11 @@ export const BANKS: Record<BankId, Bank> = {
       seriesSlug: "bank-of-canada-decision",
       history: [
         { series_slug: "bank-of-canada-decision" },
-        // October 2025 predates the series and is only tagged "canada".
+        // These predate the series and are only tagged "canada".
         { slug: "bank-of-canada-decision-in-october" },
+        { slug: "bank-of-canada-interest-rates-july-2025" },
       ],
-      title: /^bank of canada decision in/i,
+      title: /^bank of canada (decision in|interest rates)/i,
     },
     calendar: getBocCalendar,
   },

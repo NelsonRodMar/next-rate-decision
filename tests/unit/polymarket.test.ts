@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BANKS } from "@/lib/banks";
 import {
   decisionMoment,
+  fetchNextDecision,
   getNextDecision,
   meetingFromDescription,
   polymarketEventUrl,
@@ -110,6 +111,7 @@ describe("getNextDecision", () => {
       url: "https://polymarket.com/event/fed-decision-in-october?via=nextratedecision",
     });
     expect(d.implied.probability).toBeCloseTo(0.6);
+    expect(d.implied.price).toBe(0.6);
   });
 
   it("scales probabilities when prices don't add up to 100%", async () => {
@@ -119,15 +121,36 @@ describe("getNextDecision", () => {
     const d = await getNextDecision("fed");
     expect(d.implied.label).toBe("Cut 25 bps");
     expect(d.implied.probability).toBeCloseTo(0.9 / 1.1);
+    expect(d.implied.price).toBe(0.9);
   });
 
   it("fails when no meeting has open markets", async () => {
     mockPolymarket([event("fed-decision-in-september", [market("No change", 1, true)])]);
-    await expect(getNextDecision("fed")).rejects.toThrow("No open FOMC market");
+    await expect(fetchNextDecision("fed")).rejects.toThrow("No open FOMC market");
   });
 
-  it("fails when Polymarket is down", async () => {
+  it("says when Polymarket is down", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
-    await expect(getNextDecision("fed")).rejects.toThrow("Polymarket API responded 500");
+    await expect(fetchNextDecision("fed")).rejects.toThrow("Polymarket API responded 500");
+  });
+
+  it("falls back to the last forecast when Polymarket is down, and says so", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+    const d = await getNextDecision("fed");
+    expect(d.stale).toBe(true);
+    expect(d.bankId).toBe("fed");
+    expect(d.implied.label).toMatch(/^(Hold|Cut|Hike)/);
+  });
+
+  it("falls back the same way when the request itself fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    }));
+    expect((await getNextDecision("ecb")).stale).toBe(true);
+  });
+
+  it("isn't marked stale when Polymarket answers", async () => {
+    mockPolymarket([event("fed-decision-in-october", [market("No change", 0.6)])]);
+    expect((await getNextDecision("fed")).stale).toBeUndefined();
   });
 });

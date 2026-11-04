@@ -3,6 +3,7 @@ import {
   getSettledMeetings,
   HORIZONS,
   scoreMeeting,
+  WEEK_BEFORE,
   type Meeting,
   type Odds,
 } from "@/lib/accuracy";
@@ -13,7 +14,6 @@ import { zonedParts } from "@/lib/time";
 
 // The forecast shown on a decided meeting's page: the market's leading outcome
 // a week before, as in the accuracy section.
-const WEEK_BEFORE = HORIZONS.findIndex((h) => h.seconds === 7 * 86_400);
 const DAY_BEFORE = HORIZONS.findIndex((h) => h.seconds === 86_400);
 
 export type MeetingPage =
@@ -38,7 +38,7 @@ export async function getMeeting(bankId: BankId, key: string): Promise<MeetingPa
   if (match) {
     const [{ meeting, forecast }, odds] = await Promise.all([
       scoreMeeting(match),
-      getOdds(match).catch(() => null),
+      getOdds(match),
     ]);
     return { status: "decided", meeting, forecast: forecast[WEEK_BEFORE], odds };
   }

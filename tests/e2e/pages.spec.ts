@@ -4,12 +4,14 @@ for (const bank of BANK_PAGES) {
   test(`${bank.title} page shows the expected decision`, async ({ page }) => {
     const response = await page.goto(bank.path);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(new RegExp(`^${bank.title}: (Hold|Cut|Hike)`));
+    await expect(page).toHaveTitle(
+      new RegExp(`^${bank.title}: (Hold|Cut|Hike).* Expected on [A-Z][a-z]+ \\d+$`),
+    );
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(bank.title);
-    // What chat previews and search results show: the outcome, no probability.
+    // What chat previews and search results show: no odds or probability.
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      /^The .+ is expected to .+ meeting\.$/,
+      /^See the expected decision live for the .+ meeting, the current .+ and how often we got it right in the past\.$/,
     );
     await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute("content", /%/);
 
@@ -136,13 +138,42 @@ test.describe("meeting pages", () => {
     );
   });
 
+  test("visitors pick how many past decisions count, and everything follows", async ({
+    page,
+    analytics,
+    isMobile,
+  }) => {
+    await page.goto("/");
+    const picker = page.getByRole("combobox", { name: "How many previous decisions to count" });
+    const tiles = page.getByRole("list", { name: "Past Fed decisions" }).getByRole("listitem");
+    await expect(picker).toHaveValue(isMobile ? "9" : "15");
+    await expect(tiles).toHaveCount(isMobile ? 9 : 15);
+
+    await picker.selectOption("3");
+    await expect(tiles).toHaveCount(3);
+    await expect(page.getByRole("radio", { name: /1 week before/ })).toContainText("of 3");
+    await page.getByRole("button", { name: /^Brrr / }).click();
+    await expect(page.getByText(/^\$100 on (each of )?our last 3 Fed predictions, /)).toBeVisible();
+
+    await picker.selectOption("1");
+    await expect(page.getByText("previous decision was:")).toBeVisible();
+    await expect(page.getByText(/^\$100 on (each of )?our last 1 Fed prediction, /)).toBeVisible();
+
+    await expect
+      .poll(() => analytics.events().find((e) => e.event === "track_record_meetings_selected")?.properties, {
+        timeout: 15_000,
+      })
+      .toMatchObject({ bank: "fed", value: "3" });
+  });
+
   test("the accuracy section links each past decision to its page", async ({ page }) => {
     await page.goto("/ecb");
     const square = page.getByRole("list", { name: "Past ECB decisions" }).getByRole("link").last();
     const href = await square.getAttribute("href");
     expect(href).toMatch(/^\/ecb\/\d{4}-\d{2}$/);
     await square.click();
-    await expect(page).toHaveURL(href!);
+    // Past meetings are built on their first visit, with the other tests running too.
+    await expect(page).toHaveURL(href!, { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       /^ECB Rate Decision · [A-Z][a-z]+ \d{4}$/,
     );
@@ -206,6 +237,41 @@ test("the .ics reminder is a real calendar file", async ({ request }) => {
 
   expect((await request.get("/reminder/nope.ics")).status()).toBe(404);
   expect((await request.get("/reminder/boe.txt")).status()).toBe(404);
+});
+
+test("the Brrr pill shows what $100 would pay", async ({ page, analytics }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: /^Brrr / });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toContainText(/\$100 → \$[\d,.]+ if (Hold|Cut|Hike)/);
+  const position = page.getByRole("link", { name: "Take this position on Polymarket" });
+  await expect(position).toHaveCount(0);
+
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/ pays \$[\d,.]+ if it happens:/)).toBeVisible();
+  await expect(position).toBeInViewport();
+  await expect(page.getByRole("contentinfo")).toContainText(
+    "* Past results don't predict future ones.",
+  );
+  // Compounded while every call was right, otherwise a fresh $100 per meeting.
+  await expect(page.getByText(/^\$100 on (each of )?our last \d+ Fed predictions, /)).toBeVisible();
+  await expect(position).toHaveAttribute("href", /^https:\/\/polymarket\.com\/event\/.+\?via=nextratedecision$/);
+  await expect
+    .poll(() => analytics.events().find((e) => e.event === "brrr_toggled")?.properties, {
+      timeout: 15_000,
+    })
+    .toMatchObject({ bank: "fed", state: "on" });
+
+  // The link to Polymarket says it came from here. Answered here, without leaving for the site.
+  await page.context().route("https://polymarket.com/**", (route) => route.fulfill({ body: "" }));
+  await position.click();
+  await expect
+    .poll(() => analytics.events().find((e) => e.event === "polymarket_clicked")?.properties, {
+      timeout: 15_000,
+    })
+    .toMatchObject({ bank: "fed", from: "brrr" });
+  expect(await page.evaluate(() => localStorage.length + document.cookie.length)).toBe(0);
 });
 
 test("a bank in the upcoming strip opens its page", async ({ page }) => {

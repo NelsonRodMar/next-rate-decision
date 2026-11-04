@@ -12,6 +12,7 @@ const decision: Decision = {
     label: "Cut 25 bps",
     direction: "cut",
     summary: "cut interest rates by 25 basis points",
+    price: 0.5,
     probability: 0.684,
   },
   url: "https://polymarket.com/event/bank-of-england-decision-in-november?via=nextratedecision",

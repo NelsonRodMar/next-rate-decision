@@ -1,11 +1,18 @@
 import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
 import { calendarMeeting, findMeeting } from "@/lib/calendars";
+import { savedForecast } from "@/lib/saved";
 import { MONTHS, zonedParts, zonedTime } from "@/lib/time";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
 // Referral code for links visitors follow to polymarket.com, never sent to the APIs.
 const AFFILIATE_CODE = "nextratedecision";
+
+// Long enough for a slow day, short enough that a page never waits on a dead connection.
+const TIMEOUT_MS = 5000;
+
+export const polymarketFetch = (url: string) =>
+  fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
 
 export const polymarketEventUrl = (slug: string) =>
   `https://polymarket.com/event/${slug}?via=${AFFILIATE_CODE}`;
@@ -38,9 +45,11 @@ export type Decision = {
   meetingLabel: string; // dates from the bank's calendar, e.g. "October 27-28, 2026"
   meetingShortLabel: string; // "Oct 27-28, 2026"
   announcementDate: string; // ISO, when the decision is released
-  implied: Bucket & { probability: number };
+  implied: Bucket & { probability: number; price: number }; // price: its raw YES price
   url: string;
   updatedAt: string;
+  stale?: boolean; // Polymarket didn't answer: this is the last forecast we got, from updatedAt
+  checkedAt?: string; // when a stale forecast was last served; updatedAt is older
 };
 
 const BUCKETS: Record<string, Bucket> = {
@@ -124,10 +133,26 @@ const dayLabel = (bank: Bank, iso: string, month: "long" | "short" = "long") =>
     timeZone: bank.timeZone,
   });
 
+// The bank's next decision, or the last one we got if Polymarket doesn't answer, even if
+// its meeting has passed since: the page says so (see decisionIsOut), as the last forecast
+// is better than no data. It's asked for again soon either way. Nothing else may throw inside "use cache": Next.js
+// reports it even if caught (see calendarUnavailable), and it would fail the page and
+// the whole build.
 export async function getNextDecision(bankId: BankId): Promise<Decision> {
   "use cache";
   cacheLife("minutes");
 
+  try {
+    return await fetchNextDecision(bankId);
+  } catch (error) {
+    const last = savedForecast(bankId);
+    if (!last) throw error;
+    console.warn(`${error instanceof Error ? error.message : error}; showing the last forecast`);
+    return { ...last, stale: true, checkedAt: new Date().toISOString() };
+  }
+}
+
+export async function fetchNextDecision(bankId: BankId): Promise<Decision> {
   const bank = BANKS[bankId];
   const params = new URLSearchParams({
     series_slug: bank.polymarket.seriesSlug,
@@ -136,7 +161,7 @@ export async function getNextDecision(bankId: BankId): Promise<Decision> {
     ascending: "true",
     limit: "5",
   });
-  const res = await fetch(`${GAMMA_API}/events?${params}`);
+  const res = await polymarketFetch(`${GAMMA_API}/events?${params}`);
   if (!res.ok) throw new Error(`Polymarket API responded ${res.status}`);
 
   // An event can stay open for a while after its markets resolve, so skip to
@@ -168,7 +193,7 @@ export async function getNextDecision(bankId: BankId): Promise<Decision> {
     meetingLabel: meeting?.label ?? dayLabel(bank, announcementDate),
     meetingShortLabel: meeting?.shortLabel ?? dayLabel(bank, announcementDate, "short"),
     announcementDate,
-    implied: { ...top.bucket, probability: top.price / total },
+    implied: { ...top.bucket, probability: top.price / total, price: top.price },
     url: polymarketEventUrl(event.slug),
     updatedAt: new Date().toISOString(),
   };
