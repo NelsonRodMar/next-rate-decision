@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Accuracy } from "@/components/accuracy";
+import { TrackRecordProvider } from "@/components/track-record";
 import {
   bankFaq,
   Faq,
@@ -207,7 +208,9 @@ export async function ResultPage({
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-16">
           {odds && <OddsMoves bankId={bankId} meeting={m} odds={odds} />}
           {accuracy && (
-            <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} current={m.path} />
+            <TrackRecordProvider meetings={accuracy}>
+              <Accuracy bank={bankId} bankName={bank.shortName} current={m.path} />
+            </TrackRecordProvider>
           )}
           <Faq items={faq} />
         </section>

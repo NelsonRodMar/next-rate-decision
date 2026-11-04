@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { backtest, WEEK_BEFORE } from "@/lib/accuracy";
+import { describe as describeOutcome } from "@/lib/accuracy";
+import { backtest, summarize, WEEK_BEFORE, type DecidedMeeting } from "@/lib/track-record";
 import { degenPosition } from "@/lib/degen";
 import type { Decision } from "@/lib/polymarket";
 
@@ -72,5 +73,44 @@ describe("backtest", () => {
       meeting("No change", 0.5, "No change"),
     ]);
     expect(compounded).toBe(0);
+  });
+});
+
+describe("summarize", () => {
+  const scored = (label: string, calls: (string | null)[], winnerTitle: string) =>
+    ({
+      meeting: { label, decidedAt: label },
+      winnerTitle,
+      calls,
+      prices: calls.map(() => 0.5),
+      forecast: calls.map((c) => (c ? { label: c, direction: "hold" } : null)),
+    }) as DecidedMeeting;
+
+  it("counts right calls per horizon, leaving out meetings without a market then", () => {
+    const { horizons, misses, meetings } = summarize([
+      scored("a", ["Hold", "Hold", "Hold"], "Hold"),
+      scored("b", [null, "Cut", "Hold"], "Hold"),
+    ]);
+    expect(horizons.map((h) => [h.correct, h.total])).toEqual([
+      [1, 1],
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(misses).toMatchObject([{ decidedAt: "b", horizon: "1 week before", predicted: "Cut" }]);
+    expect(meetings).toHaveLength(2);
+  });
+});
+
+describe("market titles over time", () => {
+  it("reads a hold however it was worded", () => {
+    for (const title of ["No Change", "No change", "0 bps increase?", "0 bps increase after May meeting?"]) {
+      expect(describeOutcome(title)).toEqual({ label: "Hold", direction: "hold" });
+    }
+  });
+
+  it("reads sizes and directions", () => {
+    expect(describeOutcome("25 bps increase after May meeting?")?.label).toBe("Hike 25 bps");
+    expect(describeOutcome("25+ bps increase")?.label).toBe("Hike 25+ bps");
+    expect(describeOutcome("50+ bps decrease")?.label).toBe("Cut 50+ bps");
   });
 });

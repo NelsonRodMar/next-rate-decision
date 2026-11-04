@@ -47,7 +47,7 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Share.** Shares the meeting's own page (see [Meeting pages](#meeting-pages)) with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
 - **Brrr.** A pill, with dollar bills flying out like the 404 page's money printer, that shows what $100 on Polymarket would pay on the expected outcome at its current price. Pressing it adds the profit, what $100 on our forecast a week before past meetings would have made (with the winnings rolled over while every call was right, otherwise a fresh $100 per meeting, losses included), and a link to take the position on Polymarket. It's closed on every visit and nothing is stored in the browser.
 - **Live from Polymarket.** A badge in the footer links to the meeting's market.
-- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its meeting page.
+- **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's most recent meetings: 15 at first, 9 on phones so they fit on one line (fewer where Polymarket's history is shorter), or as many as a visitor picks, and the Brrr pill's figures follow. Each past decision is a tile with its official meeting dates, linking to its meeting page.
 - **FAQ.** The next decision, the bank's current rate (from its own data, with the date it applies to) and when the next decision is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
 
 ### Meeting pages
@@ -139,6 +139,7 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `share_sent` | A way to share picked in that menu | `bank`, `network` (`copy`, `x`, `linkedin`, `telegram`) |
 | `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
+| `track_record_meetings_selected` | How many past decisions to count picked | `bank`, `value` |
 | `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
 | `degen_toggled` | The Brrr pill pressed | `bank`, `state` (`on`, `off`) |
 | `polymarket_clicked` | A link to Polymarket: in the footer or the Brrr panel | `bank`, `from` (`footer`, `degen`) |
@@ -195,7 +196,8 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
 | `lib/rates.ts` | Reads each bank's current policy rate from its own data |
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
-| `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, and the track record over the last 15 |
+| `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, for the track record |
+| `lib/track-record.ts` | What the track record adds up to, for the number of meetings a visitor picks |
 | `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |

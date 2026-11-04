@@ -138,13 +138,42 @@ test.describe("meeting pages", () => {
     );
   });
 
+  test("visitors pick how many past decisions count, and everything follows", async ({
+    page,
+    analytics,
+    isMobile,
+  }) => {
+    await page.goto("/");
+    const picker = page.getByRole("combobox", { name: "How many previous decisions to count" });
+    const tiles = page.getByRole("list", { name: "Past Fed decisions" }).getByRole("listitem");
+    await expect(picker).toHaveValue(isMobile ? "9" : "15");
+    await expect(tiles).toHaveCount(isMobile ? 9 : 15);
+
+    await picker.selectOption("3");
+    await expect(tiles).toHaveCount(3);
+    await expect(page.getByRole("radio", { name: /1 week before/ })).toContainText("of 3");
+    await page.getByRole("button", { name: /^Brrr / }).click();
+    await expect(page.getByText(/^\$100 on (each of )?our last 3 Fed predictions, /)).toBeVisible();
+
+    await picker.selectOption("1");
+    await expect(page.getByText("previous decision was:")).toBeVisible();
+    await expect(page.getByText(/^\$100 on (each of )?our last 1 Fed prediction, /)).toBeVisible();
+
+    await expect
+      .poll(() => analytics.events().find((e) => e.event === "track_record_meetings_selected")?.properties, {
+        timeout: 15_000,
+      })
+      .toMatchObject({ bank: "fed", value: "3" });
+  });
+
   test("the accuracy section links each past decision to its page", async ({ page }) => {
     await page.goto("/ecb");
     const square = page.getByRole("list", { name: "Past ECB decisions" }).getByRole("link").last();
     const href = await square.getAttribute("href");
     expect(href).toMatch(/^\/ecb\/\d{4}-\d{2}$/);
     await square.click();
-    await expect(page).toHaveURL(href!);
+    // Past meetings are built on their first visit, with the other tests running too.
+    await expect(page).toHaveURL(href!, { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       /^ECB Rate Decision · [A-Z][a-z]+ \d{4}$/,
     );

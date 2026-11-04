@@ -9,6 +9,7 @@ import { DecisionsStrip } from "@/components/decisions-strip";
 import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
 import { ShareButton } from "@/components/share-button";
+import { TrackRecordProvider } from "@/components/track-record";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
@@ -188,112 +189,108 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
 
       <SiteHeader bankId={bankId} home={bank.path === "/" && !meeting} />
 
-      <main className="flex flex-1 flex-col">
-        <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 pt-8 text-center">
-          {/* Soft background glow tinted by the expected decision */}
-          <div
-            aria-hidden
-            className={`pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl sm:h-[36rem] sm:w-[36rem] ${theme.glow}`}
-          />
-          <span
-            className={`animate-fade-up rounded-full px-4 py-1.5 text-sm font-medium ${theme.badge}`}
-          >
-            {bank.committee} meeting · {d.meetingLabel}
-          </span>
+      <TrackRecordProvider meetings={accuracy ?? []}>
+        <main className="flex flex-1 flex-col">
+          <section className="relative flex min-h-[calc(100svh-7.75rem)] sm:min-h-[calc(100svh-4.5rem)] flex-col items-center justify-center gap-8 px-4 pb-16 pt-8 text-center">
+            {/* Soft background glow tinted by the expected decision */}
+            <div
+              aria-hidden
+              className={`pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl sm:h-[36rem] sm:w-[36rem] ${theme.glow}`}
+            />
+            <span
+              className={`animate-fade-up rounded-full px-4 py-1.5 text-sm font-medium ${theme.badge}`}
+            >
+              {bank.committee} meeting · {d.meetingLabel}
+            </span>
 
-          <div className="flex flex-col items-center gap-4">
-            <h1 className="flex animate-fade-up items-center gap-2.5 text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
-              <Flag code={bank.flag} />
-              {pageTitle(bank)}
-            </h1>
-            {/* The height of the largest label, so a longer outcome in a smaller size
-                ("Hike 25 bps") doesn't move everything around it. */}
-            <div className="flex h-20 animate-fade-up items-center gap-4 [animation-delay:160ms] sm:h-34 sm:gap-6">
-              <span
-                aria-hidden
-                className={`grid h-14 w-14 shrink-0 animate-float place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:h-20 sm:w-20 sm:rounded-3xl ${theme.text}`}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-7 w-7 sm:h-10 sm:w-10"
+            <div className="flex flex-col items-center gap-4">
+              <h1 className="flex animate-fade-up items-center gap-2.5 text-sm font-medium uppercase tracking-[0.25em] text-muted [animation-delay:80ms]">
+                <Flag code={bank.flag} />
+                {pageTitle(bank)}
+              </h1>
+              {/* The height of the largest label, so a longer outcome in a smaller size
+                  ("Hike 25 bps") doesn't move everything around it. */}
+              <div className="flex h-20 animate-fade-up items-center gap-4 [animation-delay:160ms] sm:h-34 sm:gap-6">
+                <span
+                  aria-hidden
+                  className={`grid h-14 w-14 shrink-0 animate-float place-items-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:h-20 sm:w-20 sm:rounded-3xl ${theme.text}`}
                 >
-                  <path d={theme.icon} />
-                </svg>
-              </span>
-              <p
-                className={`whitespace-nowrap bg-gradient-to-br bg-clip-text pb-2 font-bold tracking-tight text-transparent ${
-                  // "Hold" fits at full size; "Hike 25 bps" needs room on phones.
-                  d.implied.label.length > 4
-                    ? "text-5xl sm:text-7xl lg:text-9xl"
-                    : "text-7xl sm:text-9xl"
-                } ${theme.text}`}
-              >
-                {d.implied.label}
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-7 w-7 sm:h-10 sm:w-10"
+                  >
+                    <path d={theme.icon} />
+                  </svg>
+                </span>
+                <p
+                  className={`whitespace-nowrap bg-gradient-to-br bg-clip-text pb-2 font-bold tracking-tight text-transparent ${
+                    // "Hold" fits at full size; "Hike 25 bps" needs room on phones.
+                    d.implied.label.length > 4
+                      ? "text-5xl sm:text-7xl lg:text-9xl"
+                      : "text-7xl sm:text-9xl"
+                  } ${theme.text}`}
+                >
+                  {d.implied.label}
+                </p>
+              </div>
+              <p className="animate-fade-up text-lg text-zinc-600 [animation-delay:240ms] sm:text-xl dark:text-zinc-300">
+                {theme.headline}
               </p>
             </div>
-            <p className="animate-fade-up text-lg text-zinc-600 [animation-delay:240ms] sm:text-xl dark:text-zinc-300">
-              {theme.headline}
-            </p>
-          </div>
 
-          <div className="relative z-10 flex w-full animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
-            <Countdown
-              target={d.announcementDate}
-              approximate={bank.announcement.approximate}
-            />
-            {/* Two lines tall on phones, where longer time zones ("Frankfurt time")
-                wrap, so every bank's page lines up the same. */}
-            <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
-              {formatAnnouncement(bank, d.announcementDate)}
-            </p>
-            {degen && (
-              <DegenButton
-                bank={bankId}
-                bankName={bank.shortName}
-                position={degen}
-                url={d.url}
-                backtest={accuracy?.backtest ?? null}
+            <div className="relative z-10 flex w-full animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
+              <Countdown
+                target={d.announcementDate}
+                approximate={bank.announcement.approximate}
               />
-            )}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
-              <ShareButton bank={bankId} share={shareLinks(bank, d)} />
+              {/* Two lines tall on phones, where longer time zones ("Frankfurt time")
+                  wrap, so every bank's page lines up the same. */}
+              <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
+                {formatAnnouncement(bank, d.announcementDate)}
+              </p>
+              {degen && (
+                <DegenButton bank={bankId} bankName={bank.shortName} position={degen} url={d.url} />
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
+                <ShareButton bank={bankId} share={shareLinks(bank, d)} />
+              </div>
             </div>
-          </div>
 
-          <a
-            href="#learn-more"
-            className="mt-4 flex animate-fade-up flex-col items-center gap-1 text-sm text-muted transition [animation-delay:400ms] hover:text-foreground"
-          >
-            Learn more
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4 animate-bounce"
-              aria-hidden
+            <a
+              href="#learn-more"
+              className="mt-4 flex animate-fade-up flex-col items-center gap-1 text-sm text-muted transition [animation-delay:400ms] hover:text-foreground"
             >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </a>
-        </section>
+              Learn more
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4 animate-bounce"
+                aria-hidden
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </a>
+          </section>
 
-        <section
-          id="learn-more"
-          className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
-        >
-          {accuracy && <Accuracy data={accuracy} bank={bankId} bankName={bank.shortName} />}
-          <Faq items={faq} />
-        </section>
-      </main>
+          <section
+            id="learn-more"
+            className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
+          >
+            {accuracy && <Accuracy bank={bankId} bankName={bank.shortName} />}
+            <Faq items={faq} />
+          </section>
+        </main>
+      </TrackRecordProvider>
 
       <SiteFooter
         bankId={bankId}

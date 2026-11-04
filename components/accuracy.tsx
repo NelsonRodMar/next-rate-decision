@@ -2,26 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Accuracy as AccuracyData } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import type { BankId } from "@/lib/banks";
+import { useTrackRecord } from "@/components/track-record";
 import { CARD, THEMES } from "@/lib/theme";
 
 // A small marker on decisions the market got wrong at the selected horizon.
 const MISS_DOT = "rounded-full bg-amber-500 ring-2 ring-white dark:ring-zinc-900";
 
 export function Accuracy({
-  data,
   bank,
   bankName,
   current,
 }: {
-  data: AccuracyData;
   bank: BankId;
   bankName: string;
   current?: string; // the meeting page being viewed, e.g. "/fed/2026-09"
 }) {
-  const { horizons, meetings, misses } = data;
+  const { accuracy, available, count, setCount } = useTrackRecord();
+  const { horizons, meetings, misses } = accuracy;
   // The longest horizon first: it has the most misses to show.
   const [selected, setSelected] = useState(horizons[0]?.label);
   if (meetings.length === 0) return null;
@@ -72,9 +71,23 @@ export function Accuracy({
 
       <div className="flex w-full flex-col gap-2">
         <p className="text-sm text-muted">
-          The {meetings.length} previous decisions were:
+          The{" "}
+          <select
+            aria-label="How many previous decisions to count"
+            value={count}
+            onChange={(e) => setCount(Number(e.target.value))}
+            {...track("track_record_meetings_selected", { bank })}
+            className="cursor-pointer rounded-lg border border-black/10 bg-white px-1.5 py-0.5 font-semibold text-foreground transition hover:border-black/30 dark:border-white/20 dark:bg-zinc-900 dark:hover:border-white/40"
+          >
+            {Array.from({ length: available }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>{" "}
+          previous {count === 1 ? "decision was" : "decisions were"}:
         </p>
-        <ol className="flex flex-wrap justify-center gap-1.5" aria-label={`Past ${bankName} decisions`}>
+        <ol className="flex flex-wrap justify-center gap-1 sm:gap-1.5" aria-label={`Past ${bankName} decisions`}>
           {meetings.map((m) => {
             const predicted = missed.get(m.decidedAt);
             const missNote = predicted && `Market expected ${predicted} ${horizon.label}`;

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useBills } from "@/components/bills";
-import type { Backtest } from "@/lib/accuracy";
+import { useTrackRecord } from "@/components/track-record";
 import { track } from "@/lib/analytics";
 import type { BankId } from "@/lib/banks";
 import { STAKE, type Position } from "@/lib/degen";
@@ -18,6 +18,9 @@ const money = (n: number) => {
   });
 };
 
+// "15 Fed predictions", "1 Fed prediction".
+const plural = (n: number, bank: string) => `${n} ${bank} prediction${n === 1 ? "" : "s"}`;
+
 const BILL_EVERY_MS = 2500;
 const BURST = 8;
 
@@ -31,13 +34,11 @@ export function DegenButton({
   bankName,
   position: p,
   url,
-  backtest,
 }: {
   bank: BankId;
   bankName: string;
   position: Position;
   url: string; // the market on Polymarket, with our referral code
-  backtest: Backtest | null; // null if the track record can't be read
 }) {
   const [on, setOn] = useState(false);
   const panel = useId();
@@ -59,8 +60,10 @@ export function DegenButton({
     card.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
   }, [on]);
 
-  const net = backtest && backtest.returned - backtest.staked;
-  const hasRecord = backtest !== null && net !== null && backtest.meetings > 0;
+  // None if the track record can't be read.
+  const { backtest } = useTrackRecord();
+  const net = backtest.returned - backtest.staked;
+  const hasRecord = backtest.meetings > 0;
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <button
@@ -125,14 +128,12 @@ export function DegenButton({
               {/* Rolling winnings over only ends above $0 if every call was right. */}
               {backtest.compounded > 0 ? (
                 <>
-                  <strong>{money(STAKE)}</strong> on our last {backtest.meetings} {bankName}{" "}
-                  predictions, a week before, winnings rolled over:{" "}
+                  <strong>{money(STAKE)}</strong> on our last {plural(backtest.meetings, bankName)}, a week before, winnings rolled over:{" "}
                   <strong className={GAIN}>{money(backtest.compounded)}</strong> today.*
                 </>
               ) : (
                 <>
-                  <strong>{money(STAKE)}</strong> on each of our last {backtest.meetings} {bankName}{" "}
-                  predictions, a week before:{" "}
+                  <strong>{money(STAKE)}</strong> on each of our last {plural(backtest.meetings, bankName)}, a week before:{" "}
                   <strong>
                     {money(backtest.staked)} in, {money(backtest.returned)} back
                   </strong>{" "}
