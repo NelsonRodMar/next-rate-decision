@@ -94,14 +94,14 @@ flowchart LR
   A --> P
 ```
 
-No API keys or database: every source is public, and nothing is stored. Data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
+No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
 
 | Data | Source | Refreshed |
 | --- | --- | --- |
 | Expected decision and probability | Polymarket Gamma API | Every minute |
 | Meeting dates | Each bank's official calendar | Daily |
-| Past results (track record, meeting pages, sitemap) | Polymarket Gamma API | Hourly |
-| Forecasts and odds before each past decision | Polymarket CLOB API (price history) | Once per settled meeting: it no longer changes |
+| Past results (track record, meeting pages, sitemap) | `data/polymarket.json`, plus any newer ones from the Polymarket Gamma API | Hourly |
+| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket CLOB API (price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
 | Current rate | Each bank's own data: the New York Fed's rates API, the ECB Data Portal, the Bank of England's database, the Bank of Japan's home page, the RBA's cash rate page and the Bank of Canada's Valet API | Hourly |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
@@ -141,8 +141,8 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
 | `track_record_meetings_selected` | How many past decisions to count picked | `bank`, `value` |
 | `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
-| `degen_toggled` | The Brrr pill pressed | `bank`, `state` (`on`, `off`) |
-| `polymarket_clicked` | A link to Polymarket: in the footer or the Brrr panel | `bank`, `from` (`footer`, `degen`) |
+| `brrr_toggled` | The Brrr pill pressed | `bank`, `state` (`on`, `off`) |
+| `polymarket_clicked` | A link to Polymarket: in the footer or the Brrr panel | `bank`, `from` (`footer`, `brrr`) |
 | `printer_pressed` | The 404 page's money printer pressed | |
 | `anthem_played` | The 404 page's song link | |
 | `not_found_bank_clicked` | A bank opened from the 404 page | `bank` |
@@ -167,6 +167,8 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (Vitest); `npm run test:watch` reruns them on save |
 | `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
+| `npm run test:latency` | Page speed and what breaks when Polymarket is down, slow or silent; runs on pull requests to `main` |
+| `npm run polymarket` | Saves newly settled meetings and new forecasts to `data/polymarket.json` |
 | `npm run check` | All of the above; runs automatically before every `git push` |
 | `npm run brand` | Regenerate icons and social images from the logo |
 
@@ -212,6 +214,8 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/flags.ts`, `components/flag.tsx` | Flag shapes (plain data, also used by the banner script) and their SVG components |
 | `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
+| `scripts/update-polymarket.mts` | Updates `data/polymarket.json` |
+| `lib/saved.ts` | Reads `data/polymarket.json` |
 
 ## Adding a central bank
 
@@ -220,6 +224,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), the name of its policy rate, Polymarket filters, calendar and any bank-specific FAQ.
 4. Add a reader for its current rate to `SOURCES` in `lib/rates.ts`, from the bank's own data, and a test with a sample of the response to `tests/unit/rates.test.ts`.
 5. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
+6. Run `npm run polymarket` to save its past meetings and first forecast.
 
 The carousel, meeting pages and the sitemap pick it up automatically.
 

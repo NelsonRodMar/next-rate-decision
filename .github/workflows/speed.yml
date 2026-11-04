@@ -1,0 +1,20 @@
+# Times the live site from GitHub's servers, usually in the US: run it from the Actions
+# tab to compare with PostHog's page speed for US visitors.
+name: Speed check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -s https://ipinfo.io/country || true
+          for round in 1 2 3; do
+            for page in / /ecb /fed/2026-09 /fed/2023-07 /boj/2026-06; do
+              curl -s -o /dev/null -w "$page ttfb=%{time_starttransfer}s total=%{time_total}s code=%{http_code} cache=%header{x-vercel-cache} id=%header{x-vercel-id}\n" \
+                "https://www.nextratedecision.com$page"
+            done
+          done

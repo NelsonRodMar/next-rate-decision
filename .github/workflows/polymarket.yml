@@ -1,0 +1,49 @@
+# Keeps data/polymarket.json up to date (see lib/saved.ts): newly settled meetings, and
+# each bank's last forecast when it says something new. Most days nothing changes. This is
+# the one thing that goes straight to main, without a pull request: only this file, which
+# only this script writes. Each update mentions the repo owner on the commit, which GitHub
+# sends by email (if notifications for mentions are on, in GitHub's settings).
+name: Update Polymarket data
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  HUSKY: 0 # the pre-push checks are for people; this only changes data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run polymarket
+        env:
+          CHANGES_FILE: changes.txt
+      - name: Commit the file and send the email, if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet data/polymarket.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/polymarket.json
+          git commit -m "Update Polymarket data" -m "$(cat changes.txt)"
+          git push origin HEAD:main
+          {
+            echo "@${{ github.repository_owner }} Polymarket data updated:"
+            echo
+            sed 's/^/- /' changes.txt
+          } > comment.md
+          gh api "repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/comments" \
+            -F body=@comment.md

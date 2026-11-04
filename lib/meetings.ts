@@ -38,7 +38,7 @@ export async function getMeeting(bankId: BankId, key: string): Promise<MeetingPa
   if (match) {
     const [{ meeting, forecast }, odds] = await Promise.all([
       scoreMeeting(match),
-      getOdds(match).catch(() => null),
+      getOdds(match),
     ]);
     return { status: "decided", meeting, forecast: forecast[WEEK_BEFORE], odds };
   }
