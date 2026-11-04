@@ -87,9 +87,9 @@ export function DegenButton({ bank, position: p }: { bank: BankId; position: Pos
               </tbody>
             </table>
             <p className="mt-3 text-left text-xs leading-5 text-muted">
-              APR is the profit annualized over the {left} {left === 1 ? "day" : "days"} until the
-              decision, without compounding. The data are based on current Polymarket prices, before
-              fees and slippage.
+              {p.apr !== null &&
+                `APR is the profit annualized over the ${left} days until the decision, without compounding. `}
+              The data are based on current Polymarket prices, before fees and slippage.
             </p>
           </div>
         </div>

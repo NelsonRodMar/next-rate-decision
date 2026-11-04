@@ -27,6 +27,11 @@ describe("degenPosition", () => {
     expect(degenPosition(decision(0.5, 0.8))?.apr).toBeNull();
   });
 
+  it("has no position once the decision is out", () => {
+    expect(degenPosition(decision(0, 0.8))).toBeNull();
+    expect(degenPosition(decision(-2, 0.8))).toBeNull();
+  });
+
   it("has no position when there's nothing left to win", () => {
     expect(degenPosition(decision(10, 1))).toBeNull();
     expect(degenPosition(decision(10, 0))).toBeNull();
