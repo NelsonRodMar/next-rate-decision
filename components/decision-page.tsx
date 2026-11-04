@@ -251,10 +251,18 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
             <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
-            <div className="flex w-full flex-wrap items-center justify-center gap-2">
+            {degen && (
+              <DegenButton
+                bank={bankId}
+                bankName={bank.shortName}
+                position={degen}
+                url={d.url}
+                backtest={accuracy?.backtest ?? null}
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
               <ShareButton bank={bankId} share={shareLinks(bank, d)} />
-              {degen && <DegenButton bank={bankId} position={degen} url={d.url} />}
             </div>
           </div>
 
@@ -287,7 +295,12 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
         </section>
       </main>
 
-      <SiteFooter bankId={bankId} url={d.url} live />
+      <SiteFooter
+        bankId={bankId}
+        url={d.url}
+        live
+        note={degen ? "* Past results don't predict future ones." : undefined}
+      />
     </div>
   );
 }
@@ -324,13 +337,15 @@ export function SiteFooter({
   bankId,
   url,
   live = false,
+  note,
 }: {
   bankId: BankId;
   url: string;
   live?: boolean;
+  note?: string; // a footnote to what the page says
 }) {
   return (
-    <footer className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 border-t border-black/5 px-4 py-8 text-xs text-muted sm:flex-row sm:justify-between sm:px-6 dark:border-white/10">
+    <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-black/5 px-4 py-4 text-xs text-muted min-[375px]:gap-x-4 sm:px-6 md:flex-nowrap md:justify-between dark:border-white/10">
       <a
         href={url}
         {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
@@ -348,22 +363,28 @@ export function SiteFooter({
         )}
         {live ? "Live from Polymarket" : "Settled on Polymarket"}
       </a>
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <a
-          href={X_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 transition hover:text-foreground"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-          </svg>
-          Follow us on X
-        </a>
-        <Link href="/privacy" className="transition hover:text-foreground">
-          Privacy
-        </Link>
-        <p>Not financial advice.</p>
+      {/* Up to tablets, these join the link above on one row, with the note on a second one.
+          On larger screens, the note goes under them. */}
+      <div className="contents md:flex md:flex-col md:items-end md:gap-1">
+        <div className="contents md:flex md:items-center md:gap-x-4">
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 transition hover:text-foreground"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden>
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            Follow us on X
+          </a>
+          <Link href="/privacy" className="transition hover:text-foreground">
+            Privacy
+          </Link>
+        </div>
+        <p className="w-full text-center text-[11px] opacity-80 md:w-auto md:text-right">
+          {note} Not financial advice.
+        </p>
       </div>
     </footer>
   );

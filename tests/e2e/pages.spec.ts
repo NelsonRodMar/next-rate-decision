@@ -210,19 +210,24 @@ test("the .ics reminder is a real calendar file", async ({ request }) => {
   expect((await request.get("/reminder/boe.txt")).status()).toBe(404);
 });
 
-test("the Degen button shows what $100 would pay", async ({ page, analytics }) => {
+test("the Brrr pill shows what $100 would pay", async ({ page, analytics }) => {
   await page.goto("/");
-  const button = page.getByRole("button", { name: "Degen" });
+  const button = page.getByRole("button", { name: /^Brrr / });
   await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(button).toContainText(/\$100 → \$[\d,.]+ if (Hold|Cut|Hike)/);
   const position = page.getByRole("link", { name: "Take this position on Polymarket" });
   await expect(position).toHaveCount(0);
 
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByText(/ back if it happens:/)).toBeVisible();
-  await expect(page.getByText(/% APR/)).toBeVisible();
+  await expect(page.getByText(/ pays \$[\d,.]+ if it happens:/)).toBeVisible();
+  await expect(position).toBeInViewport();
+  await expect(page.getByRole("contentinfo")).toContainText(
+    "* Past results don't predict future ones.",
+  );
+  // Compounded while every call was right, otherwise a fresh $100 per meeting.
+  await expect(page.getByText(/^\$100 on (each of )?our last \d+ Fed predictions, /)).toBeVisible();
   await expect(position).toHaveAttribute("href", /^https:\/\/polymarket\.com\/event\/.+\?via=nextratedecision$/);
-  await expect(page.getByText(/before fees and slippage/)).toBeVisible();
   await expect
     .poll(() => analytics.events().find((e) => e.event === "degen_toggled")?.properties, {
       timeout: 15_000,

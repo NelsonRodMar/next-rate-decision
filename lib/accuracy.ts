@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
+import { STAKE } from "@/lib/degen";
 import { findMeeting, type CalendarMeeting } from "@/lib/calendars";
 import { meetingKey, meetingPath } from "@/lib/meeting-path";
 import {
@@ -21,6 +22,7 @@ export const HORIZONS = [
   { label: "1 week before", seconds: 7 * 86_400 },
   { label: "1 day before", seconds: 86_400 },
 ];
+export const WEEK_BEFORE = HORIZONS.findIndex((h) => h.seconds === 7 * 86_400);
 
 type GammaMarket = {
   groupItemTitle: string;
@@ -57,10 +59,20 @@ export type DecidedMeeting = {
   meeting: Meeting;
   winnerTitle: string;
   calls: (string | null)[]; // the leading market title at each horizon
+  prices: (number | null)[]; // what its YES share cost then
   forecast: (Call | null)[]; // the same, described; null before the market opened
 };
 
+export type Backtest = {
+  meetings: number;
+  wins: number;
+  staked: number;
+  returned: number;
+  compounded: number; // one stake with its winnings rolled over each time: a loss ends at 0
+};
+
 export type Accuracy = {
+  backtest: Backtest;
   horizons: { label: string; correct: number; total: number }[];
   meetings: Meeting[]; // oldest first
   misses: Miss[];
@@ -232,12 +244,12 @@ function leaderAt(histories: History[], t: number) {
 
 // The market's leading outcome at each horizon before a settled meeting; null before
 // the market opened. Settled markets don't change, so this is asked for only once.
-async function getCalls(event: GammaEvent): Promise<(string | null)[]> {
+async function getCalls(event: GammaEvent) {
   "use cache";
   cacheLife("max");
 
   const { resolvedAt, histories } = await getHistories(event);
-  return HORIZONS.map(({ seconds }) => leaderAt(histories, resolvedAt - seconds)?.title ?? null);
+  return HORIZONS.map(({ seconds }) => leaderAt(histories, resolvedAt - seconds));
 }
 
 // How the odds moved before a decided meeting.
@@ -288,11 +300,13 @@ export async function getOdds(s: Settled): Promise<Odds> {
 // One settled meeting with the market's forecast at each horizon. Meeting pages ask
 // for theirs alone, so each costs a handful of requests, not the whole history.
 export async function scoreMeeting(s: Settled): Promise<DecidedMeeting> {
-  const calls = await getCalls(s.event);
+  const leaders = await getCalls(s.event);
+  const calls = leaders.map((leader) => leader?.title ?? null);
   return {
     meeting: s.meeting,
     winnerTitle: s.winnerTitle,
     calls,
+    prices: leaders.map((leader) => leader?.p ?? null),
     forecast: calls.map((call) => (call === null ? null : describe(call))),
   };
 }
@@ -304,6 +318,26 @@ async function getDecidedMeetings(bankId: BankId): Promise<DecidedMeeting[]> {
   cacheLife("hours");
 
   return Promise.all((await getSettledMeetings(bankId)).slice(-MAX_MEETINGS).map(scoreMeeting));
+}
+
+// A stake on our forecast a week before each meeting, wins and losses alike: a winning
+// YES share pays $1, a losing one nothing. Each meeting gets a fresh stake, nothing is
+// reinvested, and meetings without a market a week before are left out.
+export function backtest(
+  meetings: Pick<DecidedMeeting, "calls" | "prices" | "winnerTitle">[],
+): Backtest {
+  const bets = meetings.filter((m) => (m.prices[WEEK_BEFORE] ?? 0) > 0);
+  const wins = bets.filter((m) => m.calls[WEEK_BEFORE] === m.winnerTitle);
+  return {
+    meetings: bets.length,
+    wins: wins.length,
+    staked: bets.length * STAKE,
+    returned: wins.reduce((sum, m) => sum + STAKE / m.prices[WEEK_BEFORE]!, 0),
+    compounded: bets.reduce(
+      (total, m) => (m.calls[WEEK_BEFORE] === m.winnerTitle ? total / m.prices[WEEK_BEFORE]! : 0),
+      STAKE,
+    ),
+  };
 }
 
 // Did the market's leading outcome match the result? Mirrors Polymarket's accuracy methodology.
@@ -320,6 +354,7 @@ export async function getAccuracy(bankId: BankId): Promise<Accuracy> {
       };
     }),
     meetings: valid.map((s) => s.meeting),
+    backtest: backtest(valid),
     misses: valid.flatMap((s) =>
       s.calls.flatMap((call, i) =>
         call !== null && call !== s.winnerTitle
