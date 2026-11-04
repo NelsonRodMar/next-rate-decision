@@ -302,6 +302,31 @@ export async function getOdds(s: Settled): Promise<Odds | null> {
   };
 }
 
+// Settled meetings to add to the saved data, and what stopped others from being added.
+// Saved meetings are never rewritten, so one is only saved when complete: with the bank's
+// calendar for its official dates, and all its price histories. If not, the next run tries
+// again, and until then pages read it from Polymarket.
+export async function meetingsToSave(bankId: BankId, known: Set<string>) {
+  const meetings: SavedMeeting[] = [];
+  const failures: string[] = [];
+  const calendar = await BANKS[bankId].calendar().catch(() => []);
+  for (const settled of await fetchSettledMeetings(bankId, true)) {
+    if (known.has(settled.meeting.decidedAt)) continue;
+    const { path } = settled.meeting;
+    if (calendar.length === 0) {
+      failures.push(`${path}: the bank's calendar is unavailable`);
+      continue;
+    }
+    const odds = await getOdds(settled);
+    if (!odds || !(await getCalls(settled.event!))) {
+      failures.push(`${path}: price history unavailable`);
+      continue;
+    }
+    meetings.push({ ...(await scoreMeeting(settled)), odds });
+  }
+  return { meetings, failures };
+}
+
 // One settled meeting with the market's forecast at each horizon. Meeting pages ask
 // for theirs alone, so each costs a handful of requests, not the whole history.
 export async function scoreMeeting(s: Settled): Promise<DecidedMeeting> {

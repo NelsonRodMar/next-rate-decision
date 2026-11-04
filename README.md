@@ -90,6 +90,8 @@ flowchart LR
   Q --> P
   G --> A
   C["Polymarket CLOB API<br/>price history"] --> A
+  S["Saved Polymarket data<br/>data/polymarket.json"] --> A
+  S -->|if Polymarket fails| N
   N --> P["Pages, carousel,<br/>share images, metadata"]
   A --> P
 ```
@@ -184,6 +186,8 @@ Dependencies stay on their latest stable versions: [Dependabot](.github/dependab
 - **End-to-end tests** ([`tests/e2e`](tests/e2e)) build the site and open it in Chromium, on a desktop and a phone screen: every bank page, the Remind me and Share menus, the `.ics` file, meeting pages (live, decided, not found), the 404 and privacy pages, the sitemap. Page data comes live from Polymarket and the central banks, so they need an internet connection.
 - **EU compliance** ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)): no cookies or browser storage, the browser only talks to the site's own domain, events carry no browser ID, and nothing is sent after an opt-out, with Do Not Track or with Global Privacy Control. Analytics requests are intercepted and never reach PostHog.
 
+- **Latency** ([`scripts/check-latency.mjs`](scripts/check-latency.mjs)): how fast pages load, and that nothing breaks, with Polymarket healthy, down, failing, slow or silent, and when deploying during an outage. It takes a few minutes, so it runs on pull requests and pushes to `main`, not before each push.
+
 The first time, install the test browser with `npx playwright install chromium`.
 
 ## Project structure
@@ -199,7 +203,9 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/rates.ts` | Reads each bank's current policy rate from its own data |
 | `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
 | `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, for the track record |
-| `lib/track-record.ts` | What the track record adds up to, for the number of meetings a visitor picks |
+| `lib/track-record.ts`, `components/track-record.tsx` | What the track record adds up to, for the number of meetings a visitor picks |
+| `lib/degen.ts`, `components/degen.tsx`, `components/bills.tsx` | The Brrr pill: what $100 would pay, its panel, and the dollar bills it shares with the 404 page |
+| `lib/saved.ts`, `lib/odds.ts` | Reads `data/polymarket.json`, and the shape of a meeting's odds |
 | `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
@@ -215,7 +221,9 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `components/` (others) | Countdown, track record, share image, logo and the client auto-refresh |
 | `scripts/generate-brand.mjs` | Renders every logo asset |
 | `scripts/update-polymarket.mts` | Updates `data/polymarket.json` |
-| `lib/saved.ts` | Reads `data/polymarket.json` |
+| `tsconfig.snapshot.json`, `scripts/next-cache-stub.ts` | Let that script run outside Next.js |
+| `scripts/check-latency.mjs`, `scripts/polymarket-faults.cjs` | `npm run test:latency`, and how it makes Polymarket fail |
+| `.github/workflows/` | `check.yml` (tests), `review.yml` (Claude review), `polymarket.yml` (daily data update), `speed.yml` (timing from GitHub's servers, run by hand) |
 
 ## Adding a central bank
 

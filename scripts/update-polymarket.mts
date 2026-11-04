@@ -3,7 +3,7 @@
 // so they're only added. A forecast is replaced when it says something new or gets old,
 // not for every small price move, so the file only changes when it matters.
 import { readFile, writeFile } from "node:fs/promises";
-import { fetchSettledMeetings, getCalls, getOdds, scoreMeeting } from "@/lib/accuracy";
+import { meetingsToSave } from "@/lib/accuracy";
 import { BANK_LIST, type BankId } from "@/lib/banks";
 import { fetchNextDecision } from "@/lib/polymarket";
 import type { SavedBank } from "@/lib/saved";
@@ -23,16 +23,11 @@ for (const bank of BANK_LIST) {
   const known = new Set(saved.meetings.map((m) => m.meeting.decidedAt));
 
   try {
-    for (const settled of await fetchSettledMeetings(bank.id, true)) {
-      if (known.has(settled.meeting.decidedAt)) continue;
-      // Saved only when complete; if a price history failed, the next run tries again.
-      const odds = await getOdds(settled);
-      if (!odds || !(await getCalls(settled.event!))) {
-        failures.push(`${bank.id} ${settled.meeting.path}: price history unavailable`);
-        continue;
-      }
-      saved.meetings.push({ ...(await scoreMeeting(settled)), odds });
-      changes.push(`${bank.shortName}: ${settled.meeting.meetingLabel} settled, ${settled.meeting.label}`);
+    const { meetings, failures: skipped } = await meetingsToSave(bank.id, known);
+    saved.meetings.push(...meetings);
+    failures.push(...skipped.map((failure) => `${bank.id} ${failure}`));
+    for (const { meeting } of meetings) {
+      changes.push(`${bank.shortName}: ${meeting.meetingLabel} settled, ${meeting.label}`);
     }
     saved.meetings.sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
   } catch (error) {
