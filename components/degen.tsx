@@ -74,7 +74,7 @@ export function DegenButton({
           if (!on) print(BURST);
           setOn(!on);
         }}
-        {...track("degen_toggled", { bank, state: on ? "off" : "on" })}
+        {...track("brrr_toggled", { bank, state: on ? "off" : "on" })}
         className="relative z-20 flex items-center gap-2.5 rounded-full border border-amber-400/70 bg-amber-100 py-2 pl-2 pr-4 text-sm font-semibold text-amber-950 shadow-md shadow-amber-500/20 transition hover:-translate-y-0.5 hover:bg-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
       >
         <span className="flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-amber-950">
@@ -149,7 +149,7 @@ export function DegenButton({
           )}
           <a
             href={url}
-            {...track("polymarket_clicked", { bank, from: "degen" })}
+            {...track("polymarket_clicked", { bank, from: "brrr" })}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 shadow-sm transition hover:bg-amber-300"

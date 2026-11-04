@@ -13,7 +13,9 @@ export type Position = {
 // A YES share costs its price and pays $1 if the outcome wins.
 export function degenPosition(d: Decision): Position | null {
   const { label, price } = d.implied;
-  if (new Date(d.announcementDate) <= new Date(d.updatedAt) || price <= 0 || price >= 1) return null;
+  // A stale forecast still shows the last price we got, until its decision is out.
+  const now = new Date(d.checkedAt ?? d.updatedAt);
+  if (new Date(d.announcementDate) <= now || price <= 0 || price >= 1) return null;
   const payout = STAKE / price;
   return { label, payout, profit: payout - STAKE };
 }

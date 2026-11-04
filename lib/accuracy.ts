@@ -6,7 +6,10 @@ import {
   meetingFromDescription,
   decisionMoment,
   polymarketEventUrl,
+  polymarketFetch,
 } from "@/lib/polymarket";
+import type { Odds } from "@/lib/odds";
+import { savedMeetings, type SavedMeeting } from "@/lib/saved";
 import { HORIZONS, type Call, type DecidedMeeting, type Meeting } from "@/lib/track-record";
 
 export { HORIZONS, WEEK_BEFORE, type Meeting } from "@/lib/track-record";
@@ -88,9 +91,12 @@ function meetingLabels(
   };
 }
 
-async function getResolvedEvents(bank: Bank) {
+// Every resolved market. Filters for single old markets are only worth asking when
+// there's no saved copy of them, so pages leave them out (see lib/saved.ts).
+async function getResolvedEvents(bank: Bank, withOldMarkets: boolean) {
   const bySlug = new Map<string, GammaEvent>();
-  for (const filter of bank.polymarket.history) {
+  const filters = bank.polymarket.history.filter((f) => withOldMarkets || !f.slug);
+  for (const filter of filters) {
     for (let offset = 0; offset < 1000; offset += 100) {
       const params = new URLSearchParams({
         ...filter,
@@ -98,7 +104,7 @@ async function getResolvedEvents(bank: Bank) {
         limit: "100",
         offset: String(offset),
       });
-      const res = await fetch(`${GAMMA_API}/events?${params}`);
+      const res = await polymarketFetch(`${GAMMA_API}/events?${params}`);
       if (!res.ok) throw new Error(`Polymarket API responded ${res.status}`);
       const page = (await res.json()) as GammaEvent[];
       for (const event of page) bySlug.set(event.slug, event);
@@ -125,33 +131,43 @@ async function limited<T>(request: () => Promise<T>): Promise<T> {
   }
 }
 
-// Only asked for settled markets, whose history no longer changes.
-async function getDailyPrices(tokenId: string): Promise<PricePoint[]> {
+// Only asked for settled markets, whose history no longer changes; null if it can't be
+// read, and it's asked for again soon.
+async function getDailyPrices(tokenId: string): Promise<PricePoint[] | null> {
   "use cache";
-  cacheLife("max");
 
   const params = new URLSearchParams({
     market: tokenId,
     interval: "max",
     fidelity: "1440",
   });
-  const res = await limited(() => fetch(`${CLOB_API}/prices-history?${params}`));
-  if (!res.ok) throw new Error(`Polymarket CLOB responded ${res.status}`);
-  return ((await res.json()) as { history: PricePoint[] }).history;
+  try {
+    const res = await limited(() => polymarketFetch(`${CLOB_API}/prices-history?${params}`));
+    if (!res.ok) throw new Error(`Polymarket CLOB responded ${res.status}`);
+    const { history } = (await res.json()) as { history: PricePoint[] };
+    cacheLife("max");
+    return history;
+  } catch (error) {
+    console.warn(`${error instanceof Error ? error.message : error}; leaving out a price history`);
+    cacheLife("minutes");
+    return null;
+  }
 }
 
-// A settled meeting's result, and the market behind it.
-export type Settled = { meeting: Meeting; winnerTitle: string; event: GammaEvent };
+// A settled meeting's result, and either its saved copy or the market behind it.
+export type Settled = {
+  meeting: Meeting;
+  winnerTitle: string;
+  saved?: SavedMeeting;
+  event?: GammaEvent;
+};
 
-// Every settled meeting with its result, oldest first: a few requests to Polymarket,
-// without the price histories.
-export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
-  "use cache";
-  cacheLife("hours");
-
+// Every settled meeting Polymarket lists, with its result, oldest first: a few requests,
+// without the price histories. It throws if Polymarket doesn't answer.
+export async function fetchSettledMeetings(bankId: BankId, withOldMarkets = false): Promise<Settled[]> {
   const bank = BANKS[bankId];
   const [events, calendar] = await Promise.all([
-    getResolvedEvents(bank),
+    getResolvedEvents(bank, withOldMarkets),
     // Labels fall back to the decision day if the bank's site is unreachable.
     bank.calendar().catch(() => []),
   ]);
@@ -175,18 +191,43 @@ export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
     .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
 }
 
+// Every settled meeting, oldest first: the saved ones, and any newer ones Polymarket
+// lists. If it doesn't answer, the saved ones are all there is until it does.
+export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {
+  "use cache";
+
+  const saved: Settled[] = savedMeetings(bankId).map((m) => ({
+    meeting: m.meeting,
+    winnerTitle: m.winnerTitle,
+    saved: m,
+  }));
+  const known = new Set(saved.map((s) => s.meeting.decidedAt));
+  try {
+    const newer = (await fetchSettledMeetings(bankId)).filter((s) => !known.has(s.meeting.decidedAt));
+    cacheLife("hours");
+    return [...saved, ...newer].sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
+  } catch (error) {
+    console.warn(`${error instanceof Error ? error.message : error}; showing saved meetings only`);
+    cacheLife("minutes");
+    return saved;
+  }
+}
+
 type History = { title: string; history: PricePoint[] };
 
-// Every outcome's daily prices for a settled meeting, and when its market resolved.
+// Every outcome's daily prices for a settled meeting, and when its market resolved; null
+// if any of them can't be read.
 async function getHistories(event: GammaEvent) {
   const markets = event.markets.filter((m) => m.closedTime);
   const resolvedAt = Math.max(...markets.map((m) => parseClosedTime(m.closedTime!)));
-  const histories: History[] = await Promise.all(
-    markets.map(async (m) => ({
-      title: m.groupItemTitle,
-      history: await getDailyPrices((JSON.parse(m.clobTokenIds) as string[])[0]),
-    })),
+  const prices = await Promise.all(
+    markets.map((m) => getDailyPrices((JSON.parse(m.clobTokenIds) as string[])[0])),
   );
+  if (prices.some((history) => history === null)) return null;
+  const histories: History[] = markets.map((m, i) => ({
+    title: m.groupItemTitle,
+    history: prices[i]!,
+  }));
   return { resolvedAt, histories };
 }
 
@@ -201,30 +242,33 @@ function leaderAt(histories: History[], t: number) {
 }
 
 // The market's leading outcome at each horizon before a settled meeting; null before
-// the market opened. Settled markets don't change, so this is asked for only once.
-async function getCalls(event: GammaEvent) {
+// the market opened. All of it null if the prices can't be read, and it's asked for again
+// soon. Settled markets don't change, so otherwise this is asked for only once.
+export async function getCalls(event: GammaEvent) {
   "use cache";
-  cacheLife("max");
 
-  const { resolvedAt, histories } = await getHistories(event);
+  const read = await getHistories(event);
+  if (!read) {
+    cacheLife("minutes");
+    return null;
+  }
+  cacheLife("max");
+  const { resolvedAt, histories } = read;
   return HORIZONS.map(({ seconds }) => leaderAt(histories, resolvedAt - seconds));
 }
 
-// How the odds moved before a decided meeting.
-export type Odds = {
-  // Each outcome's probability at each horizon (null before the market opened), the
-  // most likely the day before first.
-  outcomes: { label: string; won: boolean; odds: (number | null)[] }[];
-  // The leading outcome on each day of the market until the day before, oldest first.
-  // The last one is our forecast the day before.
-  leaders: { t: number; label: string; p: number }[];
-};
+export type { Odds };
 
 async function getOddsByTitle(event: GammaEvent) {
   "use cache";
-  cacheLife("max");
 
-  const { resolvedAt, histories } = await getHistories(event);
+  const read = await getHistories(event);
+  if (!read) {
+    cacheLife("minutes");
+    return null;
+  }
+  cacheLife("max");
+  const { resolvedAt, histories } = read;
   const dayBefore = resolvedAt - 86_400;
   const days = [...new Set(histories.flatMap((h) => h.history.map((pt) => pt.t)))]
     .filter((t) => t <= dayBefore)
@@ -241,9 +285,12 @@ async function getOddsByTitle(event: GammaEvent) {
 }
 
 // The same price histories as the track record, so it costs no more requests. Outcomes
-// that never got 1% are left out, unless they won.
-export async function getOdds(s: Settled): Promise<Odds> {
-  const { outcomes, leaders } = await getOddsByTitle(s.event);
+// that never got 1% are left out, unless they won. Null if the prices can't be read.
+export async function getOdds(s: Settled): Promise<Odds | null> {
+  if (s.saved) return s.saved.odds;
+  const read = await getOddsByTitle(s.event!);
+  if (!read) return null;
+  const { outcomes, leaders } = read;
   const label = (title: string) => describe(title)?.label ?? title;
   const last = (odds: (number | null)[]) => odds.at(-1) ?? 0;
   return {
@@ -258,7 +305,12 @@ export async function getOdds(s: Settled): Promise<Odds> {
 // One settled meeting with the market's forecast at each horizon. Meeting pages ask
 // for theirs alone, so each costs a handful of requests, not the whole history.
 export async function scoreMeeting(s: Settled): Promise<DecidedMeeting> {
-  const leaders = await getCalls(s.event);
+  if (s.saved) {
+    // The odds are only for the meeting's own page: pages send this on to the browser.
+    const { meeting, winnerTitle, calls, prices, forecast } = s.saved;
+    return { meeting, winnerTitle, calls, prices, forecast };
+  }
+  const leaders = (await getCalls(s.event!)) ?? HORIZONS.map(() => null);
   const calls = leaders.map((leader) => leader?.title ?? null);
   return {
     meeting: s.meeting,

@@ -241,6 +241,17 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
               <p className="animate-fade-up text-lg text-zinc-600 [animation-delay:240ms] sm:text-xl dark:text-zinc-300">
                 {theme.headline}
               </p>
+              {d.stale && (
+                <p role="status" className="max-w-md text-sm text-amber-700 dark:text-amber-400">
+                  Polymarket isn&apos;t responding right now. This is the last forecast we got, on{" "}
+                  {new Date(d.updatedAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    timeZone: bank.timeZone,
+                  })}
+                  .
+                </p>
+              )}
             </div>
 
             <div className="relative z-10 flex w-full animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">

@@ -24,6 +24,17 @@ describe("degenPosition", () => {
     expect(degenPosition(decision(-2, 0.8))).toBeNull();
   });
 
+  it("keeps the last price on a stale forecast", () => {
+    const position = degenPosition({ ...decision(10, 0.8), stale: true });
+    expect(position?.payout).toBeCloseTo(125);
+  });
+
+  it("has no position on a stale forecast once its decision is out", () => {
+    const d = decision(10, 0.8);
+    const after = new Date(new Date(d.announcementDate).getTime() + 1000).toISOString();
+    expect(degenPosition({ ...d, stale: true, checkedAt: after })).toBeNull();
+  });
+
   it("has no position when there's nothing left to win", () => {
     expect(degenPosition(decision(10, 1))).toBeNull();
     expect(degenPosition(decision(10, 0))).toBeNull();

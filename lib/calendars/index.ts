@@ -5,7 +5,10 @@ import { MONTHS } from "@/lib/time";
 // Loads a page of a central bank's site, saying who is asking. Some sites block Node's
 // default "node" user agent (the RBA's returns 403 to it).
 export const fetchCalendarPage = (url: string) =>
-  fetch(url, { headers: { "User-Agent": `${SITE_NAME} (+${SITE_URL})` } });
+  fetch(url, {
+    headers: { "User-Agent": `${SITE_NAME} (+${SITE_URL})` },
+    signal: AbortSignal.timeout(5000),
+  });
 
 // When a bank's site can't be read, pages show the decision day instead of the official
 // dates, and the next request tries again soon. Throwing instead would fail the page,
