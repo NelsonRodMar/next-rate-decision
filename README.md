@@ -94,7 +94,7 @@ flowchart LR
   A --> P
 ```
 
-No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
+No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. If a meeting's decision comes out during the outage, the page says so and hides the pill. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
 
 | Data | Source | Refreshed |
 | --- | --- | --- |

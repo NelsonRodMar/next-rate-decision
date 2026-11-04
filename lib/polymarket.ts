@@ -133,8 +133,9 @@ const dayLabel = (bank: Bank, iso: string, month: "long" | "short" = "long") =>
     timeZone: bank.timeZone,
   });
 
-// The bank's next decision, or the last one we got if Polymarket doesn't answer. It's
-// asked for again soon either way. Nothing else may throw inside "use cache": Next.js
+// The bank's next decision, or the last one we got if Polymarket doesn't answer, even if
+// its meeting has passed since: the page says so (see decisionIsOut), as the last forecast
+// is better than no data. It's asked for again soon either way. Nothing else may throw inside "use cache": Next.js
 // reports it even if caught (see calendarUnavailable), and it would fail the page and
 // the whole build.
 export async function getNextDecision(bankId: BankId): Promise<Decision> {

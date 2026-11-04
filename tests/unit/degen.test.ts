@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describe as describeOutcome } from "@/lib/accuracy";
 import { backtest, summarize, WEEK_BEFORE, type DecidedMeeting } from "@/lib/track-record";
-import { degenPosition } from "@/lib/degen";
+import { decisionIsOut, degenPosition } from "@/lib/degen";
 import type { Decision } from "@/lib/polymarket";
 
 const decision = (daysLeft: number, price: number) =>
@@ -123,5 +123,21 @@ describe("market titles over time", () => {
     expect(describeOutcome("25 bps increase after May meeting?")?.label).toBe("Hike 25 bps");
     expect(describeOutcome("25+ bps increase")?.label).toBe("Hike 25+ bps");
     expect(describeOutcome("50+ bps decrease")?.label).toBe("Cut 50+ bps");
+  });
+});
+
+describe("decisionIsOut", () => {
+  const decision = (announcementDate: string, more: Partial<Decision> = {}) =>
+    ({ announcementDate, updatedAt: "2026-12-01T00:00:00.000Z", ...more }) as Decision;
+
+  it("goes by when a live forecast was read", () => {
+    expect(decisionIsOut(decision("2026-12-09T19:00:00.000Z"))).toBe(false);
+    expect(decisionIsOut(decision("2026-11-30T19:00:00.000Z"))).toBe(true);
+  });
+
+  it("goes by when a stale forecast was served, not when it was saved", () => {
+    const d = decision("2026-12-09T19:00:00.000Z", { stale: true });
+    expect(decisionIsOut({ ...d, checkedAt: "2026-12-08T00:00:00.000Z" })).toBe(false);
+    expect(decisionIsOut({ ...d, checkedAt: "2026-12-10T00:00:00.000Z" })).toBe(true);
   });
 });

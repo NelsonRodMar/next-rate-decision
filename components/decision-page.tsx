@@ -13,7 +13,7 @@ import { TrackRecordProvider } from "@/components/track-record";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
-import { degenPosition } from "@/lib/degen";
+import { decisionIsOut, degenPosition } from "@/lib/degen";
 import { meetingPath } from "@/lib/meeting-path";
 import { getNextDecision, type Decision } from "@/lib/polymarket";
 import { getPolicyRate, type PolicyRate } from "@/lib/rates";
@@ -243,7 +243,10 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
               </p>
               {d.stale && (
                 <p role="status" className="max-w-md text-sm text-amber-700 dark:text-amber-400">
-                  Polymarket isn&apos;t responding right now. This is the last forecast we got, on{" "}
+                  Polymarket isn&apos;t responding right now.{" "}
+                  {decisionIsOut(d)
+                    ? "This meeting's decision is out: this was our last forecast before it, on "
+                    : "This is the last forecast we got, on "}
                   {new Date(d.updatedAt).toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
