@@ -258,7 +258,7 @@ test("the Brrr pill shows what $100 would pay", async ({ page, analytics }) => {
   await expect(page.getByText(/^\$100 on (each of )?our last \d+ Fed predictions, /)).toBeVisible();
   await expect(position).toHaveAttribute("href", /^https:\/\/polymarket\.com\/event\/.+\?via=nextratedecision$/);
   await expect
-    .poll(() => analytics.events().find((e) => e.event === "degen_toggled")?.properties, {
+    .poll(() => analytics.events().find((e) => e.event === "brrr_toggled")?.properties, {
       timeout: 15_000,
     })
     .toMatchObject({ bank: "fed", state: "on" });
@@ -270,7 +270,7 @@ test("the Brrr pill shows what $100 would pay", async ({ page, analytics }) => {
     .poll(() => analytics.events().find((e) => e.event === "polymarket_clicked")?.properties, {
       timeout: 15_000,
     })
-    .toMatchObject({ bank: "fed", from: "degen" });
+    .toMatchObject({ bank: "fed", from: "brrr" });
   expect(await page.evaluate(() => localStorage.length + document.cookie.length)).toBe(0);
 });
 
