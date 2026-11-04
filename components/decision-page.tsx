@@ -254,7 +254,7 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
             <div className="flex w-full flex-wrap items-center justify-center gap-2">
               <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
               <ShareButton bank={bankId} share={shareLinks(bank, d)} />
-              {degen && <DegenButton bank={bankId} position={degen} />}
+              {degen && <DegenButton bank={bankId} position={degen} url={d.url} />}
             </div>
           </div>
 

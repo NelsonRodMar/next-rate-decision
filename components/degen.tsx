@@ -17,7 +17,15 @@ const percent = (n: number) => `${Math.round(n * 100).toLocaleString("en-US")}%`
 
 // Turns on what a position on Polymarket would pay. It's kept in memory only, so it's
 // off again on the next visit: nothing is stored in the browser.
-export function DegenButton({ bank, position: p }: { bank: BankId; position: Position }) {
+export function DegenButton({
+  bank,
+  position: p,
+  url,
+}: {
+  bank: BankId;
+  position: Position;
+  url: string; // the market on Polymarket, with our referral code
+}) {
   const [on, setOn] = useState(false);
   const panel = useId();
 
@@ -55,37 +63,30 @@ export function DegenButton({ bank, position: p }: { bank: BankId; position: Pos
         // Its own row under the buttons, whatever the screen's width.
         <div id={panel} className="flex basis-full justify-center">
           <div className="w-full max-w-md rounded-3xl border border-black/5 bg-white/80 p-4 text-sm shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5">
-            <p className="font-semibold">If you put {money(STAKE)} on Polymarket now</p>
-            <table className="mt-3 w-full text-right">
-              <thead className="text-xs text-muted">
-                <tr>
-                  <th scope="col" className="pb-2 text-left font-medium">
-                    If it&apos;s
-                  </th>
-                  <th scope="col" className="pb-2 font-medium">
-                    You get
-                  </th>
-                  <th scope="col" className="pb-2 font-medium">
-                    Profit
-                  </th>
-                  <th scope="col" className="pb-2 font-medium">
-                    APR
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-t border-black/5 dark:border-white/10">
-                  <th scope="row" className="whitespace-nowrap py-2 text-left font-medium">
-                    {p.label}
-                  </th>
-                  <td className="py-2">{money(p.payout)}</td>
-                  <td className="py-2 text-emerald-600 dark:text-emerald-400">
-                    +{money(p.profit)}
-                  </td>
-                  <td className="py-2">{p.apr === null ? "–" : percent(p.apr)}</td>
-                </tr>
-              </tbody>
-            </table>
+            <p className="text-base leading-7">
+              Put <strong>{money(STAKE)}</strong> on <strong>{p.label}</strong> and you&apos;d get{" "}
+              <strong>{money(p.payout)}</strong> back if it happens:{" "}
+              <strong className="text-emerald-600 dark:text-emerald-400">
+                +{money(p.profit)}
+              </strong>{" "}
+              profit
+              {p.apr !== null && (
+                <>
+                  , a <strong>{percent(p.apr)} APR</strong> over the next {left} days
+                </>
+              )}
+              .
+            </p>
+            <a
+              href={url}
+              {...track("polymarket_clicked", { bank, from: "degen" })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 shadow-sm transition hover:bg-amber-300"
+            >
+              Take this position on Polymarket
+              <span aria-hidden>→</span>
+            </a>
             <p className="mt-3 text-left text-xs leading-5 text-muted">
               {p.apr !== null &&
                 `APR is the profit annualized over the ${left} days until the decision, without compounding. `}

@@ -210,17 +210,33 @@ test("the .ics reminder is a real calendar file", async ({ request }) => {
   expect((await request.get("/reminder/boe.txt")).status()).toBe(404);
 });
 
-test("the Degen button shows what $100 would pay", async ({ page }) => {
+test("the Degen button shows what $100 would pay", async ({ page, analytics }) => {
   await page.goto("/");
   const button = page.getByRole("button", { name: "Degen" });
   await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("columnheader", { name: "APR" })).toHaveCount(0);
+  const position = page.getByRole("link", { name: "Take this position on Polymarket" });
+  await expect(position).toHaveCount(0);
 
   await button.click();
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("columnheader", { name: "APR" })).toBeVisible();
-  await expect(page.getByRole("rowheader")).toHaveCount(1);
+  await expect(page.getByText(/ back if it happens:/)).toBeVisible();
+  await expect(page.getByText(/% APR/)).toBeVisible();
+  await expect(position).toHaveAttribute("href", /^https:\/\/polymarket\.com\/event\/.+\?via=nextratedecision$/);
   await expect(page.getByText(/before fees and slippage/)).toBeVisible();
+  await expect
+    .poll(() => analytics.events().find((e) => e.event === "degen_toggled")?.properties, {
+      timeout: 15_000,
+    })
+    .toMatchObject({ bank: "fed", state: "on" });
+
+  // The link to Polymarket says it came from here. Answered here, without leaving for the site.
+  await page.context().route("https://polymarket.com/**", (route) => route.fulfill({ body: "" }));
+  await position.click();
+  await expect
+    .poll(() => analytics.events().find((e) => e.event === "polymarket_clicked")?.properties, {
+      timeout: 15_000,
+    })
+    .toMatchObject({ bank: "fed", from: "degen" });
   expect(await page.evaluate(() => localStorage.length + document.cookie.length)).toBe(0);
 });
 
