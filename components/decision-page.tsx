@@ -4,6 +4,7 @@ import { Accuracy } from "@/components/accuracy";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Countdown } from "@/components/countdown";
+import { DegenButton } from "@/components/degen";
 import { DecisionsStrip } from "@/components/decisions-strip";
 import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
@@ -11,6 +12,7 @@ import { ShareButton } from "@/components/share-button";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
 import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
+import { degenPosition } from "@/lib/degen";
 import { meetingPath } from "@/lib/meeting-path";
 import { getNextDecision, type Decision } from "@/lib/polymarket";
 import { getPolicyRate, type PolicyRate } from "@/lib/rates";
@@ -125,8 +127,13 @@ export function bankFaq(bank: Bank, d: Decision, rate: PolicyRate | null) {
 export async function decisionMetadata(bankId: BankId, meeting?: string): Promise<Metadata> {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
-  const title = `${pageTitle(bank)}: ${d.implied.label} (${d.meetingLabel} ${bank.committee})`;
-  const description = `${subject(bank)} is expected to ${d.implied.summary} at the ${d.meetingLabel} ${bank.committee} meeting.`;
+  const day = new Date(d.announcementDate).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    timeZone: bank.timeZone,
+  });
+  const title = `${pageTitle(bank)}: ${d.implied.label} Expected on ${day}`;
+  const description = `See the expected decision live for the ${d.meetingLabel} ${bank.committee} meeting, the current ${bank.rateShortName} and how often we got it right in the past.`;
   return {
     title: { absolute: title },
     description,
@@ -159,6 +166,7 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
   const theme = THEMES[d.implied.direction];
 
   const faq = bankFaq(bank, d, rate);
+  const degen = degenPosition(d);
 
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
@@ -233,7 +241,7 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
             </p>
           </div>
 
-          <div className="relative z-10 flex animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
+          <div className="relative z-10 flex w-full animate-fade-up flex-col items-center gap-3 [animation-delay:320ms]">
             <Countdown
               target={d.announcementDate}
               approximate={bank.announcement.approximate}
@@ -243,9 +251,10 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
             <p className="flex min-h-10 items-center text-sm text-muted sm:min-h-0">
               {formatAnnouncement(bank, d.announcementDate)}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex w-full flex-wrap items-center justify-center gap-2">
               <AddToCalendar bank={bankId} links={reminderLinks(bank, d)} />
               <ShareButton bank={bankId} share={shareLinks(bank, d)} />
+              {degen && <DegenButton bank={bankId} position={degen} />}
             </div>
           </div>
 

@@ -110,6 +110,7 @@ describe("getNextDecision", () => {
       url: "https://polymarket.com/event/fed-decision-in-october?via=nextratedecision",
     });
     expect(d.implied.probability).toBeCloseTo(0.6);
+    expect(d.implied.price).toBe(0.6);
   });
 
   it("scales probabilities when prices don't add up to 100%", async () => {
@@ -119,6 +120,7 @@ describe("getNextDecision", () => {
     const d = await getNextDecision("fed");
     expect(d.implied.label).toBe("Cut 25 bps");
     expect(d.implied.probability).toBeCloseTo(0.9 / 1.1);
+    expect(d.implied.price).toBe(0.9);
   });
 
   it("fails when no meeting has open markets", async () => {

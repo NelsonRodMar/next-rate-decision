@@ -45,6 +45,7 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Countdown to the announcement**, correct across daylight saving time. The Bank of Japan sets no fixed time, so its page shows the usual time as an estimate ("Expected … around 12:00 PM Tokyo time").
 - **Remind me.** Adds the announcement to Google Calendar, Outlook, or Apple Calendar and others through an `.ics` file, with a reminder 15 minutes before.
 - **Share.** Shares the meeting's own page (see [Meeting pages](#meeting-pages)) with its current forecast in the text ("Next BoE rate decision: Cut 25 bps expected at the November 5, 2026 MPC meeting."): the phone's own share sheet on touch screens, elsewhere a menu to copy the link or post it on X, LinkedIn or Telegram. Plain links, so no social network scripts load on the site. Both menus show each service's logo.
+- **Degen.** A button that shows what $100 on Polymarket would pay on the expected outcome at its current price, the profit and the simple APR until the decision. It stays off until pressed and nothing is stored in the browser.
 - **Live from Polymarket.** A badge in the footer links to the meeting's market.
 - **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's last 15 meetings (fewer where Polymarket's history is shorter). Each past decision is a tile with its official meeting dates, linking to its meeting page.
 - **FAQ.** The next decision, the bank's current rate (from its own data, with the date it applies to) and when the next decision is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
@@ -64,7 +65,7 @@ Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision i
 - **Runs itself.** Once a meeting's market resolves, the page moves to the bank's next meeting. Open tabs refresh every minute without a reload.
 - **Light and dark.** Follows the visitor's system setting.
 - **Installable app.** Phones can add the site to the home screen, where it opens full screen as "Rate Decision": Chrome on Android offers it on its own, and on iPhone it is Share → Add to Home Screen (the Share button opens that same sheet). On Android, a long press on the icon jumps straight to any bank. Manifest in `app/manifest.ts`, iPhone tags and theme color in `app/layout.tsx`.
-- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates) and one per meeting (the result once decided), page titles and descriptions with the expected outcome (worded like the Share text, without the probability), JSON-LD (web page and FAQ; past meetings add a breadcrumb back to the bank's page), `sitemap.xml` (bank pages and every decided meeting's page), `robots.txt` and favicons.
+- **Built to be shared.** A live Open Graph image per bank (expected outcome, meeting dates) and one per meeting (the result once decided), page titles with the expected outcome and decision day, descriptions that say what the page offers (neither mentions odds), JSON-LD (web page and FAQ; past meetings add a breadcrumb back to the bank's page), `sitemap.xml` (bank pages and every decided meeting's page), `robots.txt` and favicons.
 - **Home link and social.** The logo and name in the header link to the home page; the footer links to [@NxtRateDecision](https://x.com/NxtRateDecision) on X.
 - **Accessible.** Keyboard-friendly links, labels for screen readers, and no automatic motion for visitors who prefer reduced motion.
 
@@ -139,6 +140,7 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `carousel_bank_clicked` | A bank opened from the carousel (not swipes) | `bank`, `from_bank` |
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
 | `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
+| `degen_toggled` | The Degen button pressed | `bank`, `state` (`on`, `off`) |
 | `polymarket_clicked` | The link to Polymarket in the footer | `bank`, `from` (`footer`) |
 | `printer_pressed` | The 404 page's money printer pressed | |
 | `anthem_played` | The 404 page's song link | |

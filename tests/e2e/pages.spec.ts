@@ -4,12 +4,14 @@ for (const bank of BANK_PAGES) {
   test(`${bank.title} page shows the expected decision`, async ({ page }) => {
     const response = await page.goto(bank.path);
     expect(response?.status()).toBe(200);
-    await expect(page).toHaveTitle(new RegExp(`^${bank.title}: (Hold|Cut|Hike)`));
+    await expect(page).toHaveTitle(
+      new RegExp(`^${bank.title}: (Hold|Cut|Hike).* Expected on [A-Z][a-z]+ \\d+$`),
+    );
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(bank.title);
-    // What chat previews and search results show: the outcome, no probability.
+    // What chat previews and search results show: no odds or probability.
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      /^The .+ is expected to .+ meeting\.$/,
+      /^See the expected decision live for the .+ meeting, the current .+ and how often we got it right in the past\.$/,
     );
     await expect(page.locator('meta[property="og:description"]')).not.toHaveAttribute("content", /%/);
 
@@ -206,6 +208,20 @@ test("the .ics reminder is a real calendar file", async ({ request }) => {
 
   expect((await request.get("/reminder/nope.ics")).status()).toBe(404);
   expect((await request.get("/reminder/boe.txt")).status()).toBe(404);
+});
+
+test("the Degen button shows what $100 would pay", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Degen" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("columnheader", { name: "APR" })).toHaveCount(0);
+
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("columnheader", { name: "APR" })).toBeVisible();
+  await expect(page.getByRole("rowheader")).toHaveCount(1);
+  await expect(page.getByText(/before fees and slippage/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length + document.cookie.length)).toBe(0);
 });
 
 test("a bank in the upcoming strip opens its page", async ({ page }) => {

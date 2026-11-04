@@ -38,7 +38,7 @@ export type Decision = {
   meetingLabel: string; // dates from the bank's calendar, e.g. "October 27-28, 2026"
   meetingShortLabel: string; // "Oct 27-28, 2026"
   announcementDate: string; // ISO, when the decision is released
-  implied: Bucket & { probability: number };
+  implied: Bucket & { probability: number; price: number }; // price: its raw YES price
   url: string;
   updatedAt: string;
 };
@@ -168,7 +168,7 @@ export async function getNextDecision(bankId: BankId): Promise<Decision> {
     meetingLabel: meeting?.label ?? dayLabel(bank, announcementDate),
     meetingShortLabel: meeting?.shortLabel ?? dayLabel(bank, announcementDate, "short"),
     announcementDate,
-    implied: { ...top.bucket, probability: top.price / total },
+    implied: { ...top.bucket, probability: top.price / total, price: top.price },
     url: polymarketEventUrl(event.slug),
     updatedAt: new Date().toISOString(),
   };
