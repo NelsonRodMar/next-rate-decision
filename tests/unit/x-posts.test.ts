@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BANK_LIST, BANKS } from "@/lib/banks";
+import type { Decision, Direction } from "@/lib/polymarket";
+import type { DecidedMeeting } from "@/lib/track-record";
+import { forecastPosts, resultPost, sendAll, sendTelegram, telegramMessage } from "@/lib/x-posts";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const decision = (label: string, direction: Direction, announcementDate = "2026-12-09T19:00:00.000Z") =>
+  ({ announcementDate, implied: { label, direction, price: 0.8 } }) as Decision;
+
+const hold = decision("Hold", "hold");
+
+describe("forecastPosts", () => {
+  it("has a reminder the morning of the decision, in the account's voice", () => {
+    const [post] = forecastPosts(BANKS.fed, hold, new Date("2026-12-09T07:00:00Z"));
+    expect(post.title).toBe("Fed: decision today");
+    expect(post.text.split("\n\n")).toEqual([
+      "Big day today 👀",
+      "The Fed drops its rate decision at 2 PM ET 🏦",
+      "Markets expect nothing to change 😴",
+      "Check the decision before it happens for today's Fed meeting and 5 other central banks in one place 👇 https://www.nextratedecision.com/fed/2026-12",
+    ]);
+  });
+
+  it("has a reminder a week before", () => {
+    const [post] = forecastPosts(BANKS.fed, hold, new Date("2026-12-02T07:00:00Z"));
+    expect(post.title).toBe("Fed: one week to go");
+    expect(post.text).toContain("One week to go ⏳");
+    expect(post.text).toContain("The Fed drops its rate decision on Dec 9 🏦");
+  });
+
+  it("says the expected move and its size", () => {
+    const now = new Date("2026-12-09T07:00:00Z");
+    const text = (label: string, direction: Direction) =>
+      forecastPosts(BANKS.fed, decision(label, direction), now)[0].text;
+    expect(text("Hike 25 bps", "hike")).toContain("Markets expect a 25 bps hike 📈");
+    expect(text("Cut 50+ bps", "cut")).toContain("Markets expect a 50+ bps cut 📉");
+    expect(text("Hike", "hike")).toContain("Markets expect a hike 📈");
+  });
+
+  it("comes the morning before for banks announcing before that morning's run", () => {
+    // Tokyo at noon on Dec 18 is 03:00 UTC, before the 07:00 UTC run.
+    const boj = decision("Hold", "hold", "2026-12-18T03:00:00.000Z");
+    const [post] = forecastPosts(BANKS.boj, boj, new Date("2026-12-17T07:00:00Z"));
+    expect(post.title).toBe("BoJ: decision tomorrow");
+    expect(post.text).toContain("Big day tomorrow 👀");
+    expect(post.text).toContain("around 12 PM Tokyo time");
+    expect(post.text).toContain("tomorrow's BoJ meeting");
+    expect(forecastPosts(BANKS.boj, boj, new Date("2026-12-18T07:00:00Z"))).toEqual([]);
+  });
+
+  it("shows minutes when there are some", () => {
+    const ecb = decision("Hold", "hold", "2026-12-17T13:15:00.000Z");
+    const [post] = forecastPosts(BANKS.ecb, ecb, new Date("2026-12-17T07:00:00Z"));
+    expect(post.text).toContain("at 2:15 PM Frankfurt time");
+  });
+
+  it("has nothing on other days, so a daily job sends each post once", () => {
+    for (const today of ["2026-12-01", "2026-12-03", "2026-12-07", "2026-12-08", "2026-12-10"]) {
+      expect(forecastPosts(BANKS.fed, hold, new Date(`${today}T07:00:00Z`))).toEqual([]);
+    }
+  });
+
+  it("never mentions money or prices, and fits on X for every bank", () => {
+    for (const bank of BANK_LIST) {
+      const d = decision("Hike 50+ bps", "hike");
+      for (const now of ["2026-12-09T07:00:00Z", "2026-12-02T07:00:00Z"]) {
+        for (const { text } of forecastPosts(bank, d, new Date(now))) {
+          expect(text).not.toContain("$");
+          expect(text.replace(/https:\S+/, "x".repeat(23)).length).toBeLessThanOrEqual(280);
+        }
+      }
+    }
+  });
+});
+
+describe("resultPost", () => {
+  const meeting = (call: string | null, direction: Direction = "hike", winnerTitle = "25 bps increase") =>
+    ({
+      meeting: { decidedAt: "2026-11-05T12:00:00.000Z", label: "Hike 25 bps", direction },
+      winnerTitle,
+      calls: [null, call, null],
+      prices: [null, 0.8, null],
+      forecast: [null, call ? { label: call === "No change" ? "Hold" : "Hike 25 bps", direction } : null, null],
+    }) as DecidedMeeting;
+
+  it("says when we called it", () => {
+    expect(resultPost(BANKS.boe, meeting("25 bps increase")).text).toBe(
+      "As we predicted, the BoE is raising rates 🎯\n\nCheck out data for this meeting and for 5 other central banks in one place 👇 https://www.nextratedecision.com/boe/2026-11",
+    );
+  });
+
+  it("says when we missed", () => {
+    const { text } = resultPost(BANKS.boe, meeting("No change"));
+    expect(text).toContain("We missed this one 😅");
+    expect(text).toContain("We expected Hold a week before, but the BoE is raising rates.");
+    expect(text).not.toContain("As we predicted");
+  });
+
+  it("claims nothing without a market a week before", () => {
+    const { text } = resultPost(BANKS.boe, meeting(null));
+    expect(text).toContain("The BoE is raising rates 🏦");
+    expect(text).not.toContain("predicted");
+  });
+
+  it("words holds and cuts", () => {
+    expect(resultPost(BANKS.boe, meeting("No change", "hold", "No change")).text).toContain(
+      "As we predicted, the BoE is keeping rates unchanged 🎯",
+    );
+    expect(resultPost(BANKS.boe, meeting("25 bps increase", "cut")).text).toContain("the BoE is lowering rates");
+  });
+});
+
+describe("sendAll", () => {
+  const posts = ["Fed", "BoC", "ECB"].map((title) => ({ title, text: "" }));
+
+  it("keeps sending after a failure, and counts it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent: string[] = [];
+    const failed = await sendAll(posts, async ({ title }) => {
+      if (title === "Fed") throw new Error("429");
+      sent.push(title);
+    });
+    expect(sent).toEqual(["BoC", "ECB"]);
+    expect(failed).toBe(1);
+  });
+
+  it("counts nothing when everything is sent", async () => {
+    expect(await sendAll(posts, async () => {})).toBe(0);
+  });
+});
+
+describe("telegram", () => {
+  it("puts the post in a block that copies with a tap, escaped for Telegram", () => {
+    expect(telegramMessage({ title: "Fed & friends", text: "A <b> & C" })).toBe(
+      "<b>Fed &amp; friends</b>\n\n<pre>A &lt;b&gt; &amp; C</pre>",
+    );
+  });
+
+  it("sends to the chat as HTML, without a link preview", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    await sendTelegram("TOKEN", "42", "<b>Hi</b>");
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.telegram.org/botTOKEN/sendMessage");
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      chat_id: "42",
+      text: "<b>Hi</b>",
+      parse_mode: "HTML",
+      link_preview_options: { is_disabled: true },
+    });
+  });
+
+  it("reports a failure without revealing the token", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Forbidden", { status: 403 })));
+    const error = await sendTelegram("SECRET", "42", "x").catch((e: Error) => e);
+    expect(String(error)).toContain("Telegram responded 403");
+    expect(String(error)).not.toContain("SECRET");
+  });
+});
