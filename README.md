@@ -125,7 +125,7 @@ If a bank's site can't be read (it is down, or blocks the request), its pages sh
 
 ## X account
 
-[`.github/workflows/x-posts.yml`](.github/workflows/x-posts.yml) sends reminders by Telegram each morning, to copy and post on X by hand: a week before a bank's decision, on the morning of it (the morning before for banks announcing before the job runs), and its result, right or wrong. They only talk about the rate decision. There's no X API, and nothing is stored: each post goes by the date, so it comes up once. If the job doesn't run on a given day, that day's posts are skipped.
+[`.github/workflows/x-posts.yml`](.github/workflows/x-posts.yml) sends reminders by Telegram each morning, to copy and post on X by hand: a week before a bank's decision, on the morning of it (the morning before for banks announcing before the job runs), and its result, right or wrong. They only talk about the rate decision. There's no X API, and nothing is stored: each post goes by the date, so it comes up once. If the job doesn't run on a given day, that day's posts are skipped. If Polymarket or Telegram fails, the others still go out and the run is marked as failed, so GitHub reports it.
 
 It needs two repository secrets: `TELEGRAM_BOT_TOKEN`, from Telegram's @BotFather, and `TELEGRAM_CHAT_ID`. Run the workflow by hand with "test" on to check them.
 

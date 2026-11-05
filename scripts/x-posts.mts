@@ -6,19 +6,29 @@ import { fetchSettledMeetings, scoreMeeting, settledAt } from "@/lib/accuracy";
 import { BANK_LIST } from "@/lib/banks";
 import { fetchNextDecision } from "@/lib/polymarket";
 import { SITE_URL } from "@/lib/site";
-import { forecastPosts, resultPost, sendTelegram, telegramMessage, type XPost } from "@/lib/x-posts";
+import {
+  forecastPosts,
+  resultPost,
+  sendAll,
+  sendTelegram,
+  telegramMessage,
+  type XPost,
+} from "@/lib/x-posts";
 
 const DAY_MS = 86_400_000;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+// What's due, and how many checks failed: a post could be missing because of those.
 async function postsDue(now: Date) {
   const posts: XPost[] = [];
+  let failures = 0;
   for (const bank of BANK_LIST) {
     // Only live data: a forecast can't go out from the saved copy, which may be days old.
     try {
       posts.push(...forecastPosts(bank, await fetchNextDecision(bank.id), now));
     } catch (error) {
-      console.warn(`${bank.id}: no forecast post, Polymarket didn't answer (${message(error)})`);
+      failures++;
+      console.error(`${bank.id}: can't tell if a forecast post is due (${message(error)})`);
     }
     // Markets that settled since the last daily run.
     try {
@@ -27,10 +37,11 @@ async function postsDue(now: Date) {
         if (age >= 0 && age < DAY_MS) posts.push(resultPost(bank, await scoreMeeting(settled)));
       }
     } catch (error) {
-      console.warn(`${bank.id}: no result post, Polymarket didn't answer (${message(error)})`);
+      failures++;
+      console.error(`${bank.id}: can't tell if a result post is due (${message(error)})`);
     }
   }
-  return posts;
+  return { posts, failures };
 }
 
 function telegramKeys() {
@@ -42,16 +53,18 @@ function telegramKeys() {
 async function send() {
   if (SITE_URL.includes("localhost")) throw new Error("Set NEXT_PUBLIC_SITE_URL: links would go to localhost");
   const { token, chatId } = telegramKeys();
-  const posts = await postsDue(new Date());
-  for (const post of posts) {
+  const { posts, failures } = await postsDue(new Date());
+  const unsent = await sendAll(posts, async (post) => {
     await sendTelegram(token, chatId, telegramMessage(post));
     console.log(`Sent ${post.title}`);
-  }
-  console.log(`${posts.length} posts sent.`);
+  });
+  console.log(`${posts.length - unsent} of ${posts.length} posts sent.`);
+  // Marks the run as failed, which GitHub reports by email: today's posts won't come back.
+  if (failures > 0 || unsent > 0) process.exitCode = 1;
 }
 
 async function preview(date?: string) {
-  const posts = await postsDue(date ? new Date(date) : new Date());
+  const { posts } = await postsDue(date ? new Date(date) : new Date());
   for (const post of posts) console.log(`\n--- ${post.title}\n${post.text}`);
   console.log(`\n${posts.length} posts due.`);
 }

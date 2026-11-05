@@ -120,6 +120,21 @@ const escapeHtml = (text: string) =>
 export const telegramMessage = ({ title, text }: XPost) =>
   `<b>${escapeHtml(title)}</b>\n\n<pre>${escapeHtml(text)}</pre>`;
 
+// Sends each post, whatever happens to the others, as a post missed today never comes back.
+// Returns how many failed.
+export async function sendAll(posts: XPost[], send: (post: XPost) => Promise<void>) {
+  let failed = 0;
+  for (const post of posts) {
+    try {
+      await send(post);
+    } catch (error) {
+      failed++;
+      console.error(`${post.title}: not sent (${error instanceof Error ? error.message : error})`);
+    }
+  }
+  return failed;
+}
+
 export async function sendTelegram(token: string, chatId: string, html: string) {
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST",

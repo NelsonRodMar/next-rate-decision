@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BANK_LIST, BANKS } from "@/lib/banks";
 import type { Decision, Direction } from "@/lib/polymarket";
 import type { DecidedMeeting } from "@/lib/track-record";
-import { forecastPosts, resultPost, sendTelegram, telegramMessage } from "@/lib/x-posts";
+import { forecastPosts, resultPost, sendAll, sendTelegram, telegramMessage } from "@/lib/x-posts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -111,6 +111,25 @@ describe("resultPost", () => {
       "As we predicted, the BoE is keeping rates unchanged 🎯",
     );
     expect(resultPost(BANKS.boe, meeting("25 bps increase", "cut")).text).toContain("the BoE is lowering rates");
+  });
+});
+
+describe("sendAll", () => {
+  const posts = ["Fed", "BoC", "ECB"].map((title) => ({ title, text: "" }));
+
+  it("keeps sending after a failure, and counts it", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent: string[] = [];
+    const failed = await sendAll(posts, async ({ title }) => {
+      if (title === "Fed") throw new Error("429");
+      sent.push(title);
+    });
+    expect(sent).toEqual(["BoC", "ECB"]);
+    expect(failed).toBe(1);
+  });
+
+  it("counts nothing when everything is sent", async () => {
+    expect(await sendAll(posts, async () => {})).toBe(0);
   });
 });
 
