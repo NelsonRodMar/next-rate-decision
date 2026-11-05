@@ -191,6 +191,10 @@ export async function fetchSettledMeetings(bankId: BankId, withOldMarkets = fals
     .sort((a, b) => a.meeting.decidedAt.localeCompare(b.meeting.decidedAt));
 }
 
+// When a settled meeting's market closed, in unix seconds; 0 for a saved copy.
+export const settledAt = (s: Settled) =>
+  Math.max(0, ...(s.event?.markets ?? []).filter((m) => m.closedTime).map((m) => parseClosedTime(m.closedTime!)));
+
 // Every settled meeting, oldest first: the saved ones, and any newer ones Polymarket
 // lists. If it doesn't answer, the saved ones are all there is until it does.
 export async function getSettledMeetings(bankId: BankId): Promise<Settled[]> {

@@ -20,6 +20,7 @@
     "test:latency": "node scripts/check-latency.mjs",
     "check": "npm run lint && npm test && npm run test:e2e",
     "polymarket": "tsx --tsconfig tsconfig.snapshot.json scripts/update-polymarket.mts",
+    "x-posts": "tsx --tsconfig tsconfig.snapshot.json scripts/x-posts.mts",
     "brand": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-brand.mjs",
     "prepare": "husky"
   },

@@ -123,6 +123,12 @@ If a bank's site can't be read (it is down, or blocks the request), its pages sh
 | `NEXT_PUBLIC_SITE_URL` | Yes, once a custom domain is attached | Public URL used for canonical links, Open Graph tags, the sitemap and calendar reminders. Defaults to `https://$VERCEL_PROJECT_PRODUCTION_URL` on Vercel (the shortest production domain, which may be an apex that only redirects) and `http://localhost:3000` locally. A trailing slash is ignored. |
 | `NEXT_PUBLIC_POSTHOG_KEY` | No | PostHog project API key (starts with `phc_`) for cookieless analytics; see [Analytics](#analytics). Without it, no analytics code runs. |
 
+## X account
+
+[`.github/workflows/x-posts.yml`](.github/workflows/x-posts.yml) sends reminders by Telegram each morning, to copy and post on X by hand: a week before a bank's decision, on the morning of it (the morning before for banks announcing before the job runs), and its result, right or wrong. They only talk about the rate decision. There's no X API, and nothing is stored: each post goes by the date, so it comes up once. If the job doesn't run on a given day, that day's posts are skipped.
+
+It needs two repository secrets: `TELEGRAM_BOT_TOKEN`, from Telegram's @BotFather, and `TELEGRAM_CHAT_ID`. Run the workflow by hand with "test" on to check them.
+
 ## Analytics
 
 Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so the site needs no consent banner (the CNIL exempts anonymous audience measurement from consent). Visitors can opt out on [`/privacy`](app/privacy/page.tsx), and analytics stay off when the browser sends Do Not Track or Global Privacy Control.
@@ -170,6 +176,7 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 | `npm test` | Unit tests (Vitest); `npm run test:watch` reruns them on save |
 | `npm run test:e2e` | End-to-end tests (Playwright) against a production build |
 | `npm run test:latency` | Page speed and what breaks when Polymarket is down, slow or silent; runs on pull requests to `main` |
+| `npm run x-posts -- preview [date]` | Prints the X posts due on a date, without sending anything |
 | `npm run polymarket` | Saves newly settled meetings and new forecasts to `data/polymarket.json` |
 | `npm run check` | All of the above; runs automatically before every `git push` |
 | `npm run brand` | Regenerate icons and social images from the logo |
@@ -223,7 +230,8 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `scripts/update-polymarket.mts` | Updates `data/polymarket.json` |
 | `tsconfig.snapshot.json`, `scripts/next-cache-stub.ts` | Let that script run outside Next.js |
 | `scripts/check-latency.mjs`, `scripts/polymarket-faults.cjs` | `npm run test:latency`, and how it makes Polymarket fail |
-| `.github/workflows/` | `check.yml` (tests), `review.yml` (Claude review), `polymarket.yml` (daily data update), `speed.yml` (timing from GitHub's servers, run by hand) |
+| `lib/x-posts.ts`, `scripts/x-posts.mts` | The X account's posts: their text and the Telegram message |
+| `.github/workflows/` | `check.yml` (tests), `review.yml` (Claude review), `polymarket.yml` (daily data update), `x-posts.yml` (X posts by Telegram), `speed.yml` (timing from GitHub's servers, run by hand) |
 
 ## Adding a central bank
 
