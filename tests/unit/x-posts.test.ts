@@ -178,6 +178,28 @@ describe("the sent posts in Global Config", () => {
   });
 });
 
+describe("the first save to Global Config", () => {
+  const store = { id: "ecfg_1", teamId: "team_1", token: "SECRET" };
+
+  it("creates the item when the upsert says it doesn't exist", async () => {
+    const operations: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
+      const operation = JSON.parse(init.body as string).items[0].operation;
+      operations.push(operation);
+      return operation === "upsert"
+        ? Response.json({ error: { message: "Edge Config Item not found." } }, { status: 404 })
+        : Response.json({ status: "ok" });
+    }));
+    await writeSent(store, ["k1"]);
+    expect(operations).toEqual(["upsert", "create"]);
+  });
+
+  it("still fails on other errors", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Forbidden", { status: 403 })));
+    await expect(writeSent(store, ["k1"])).rejects.toThrow("Vercel responded 403");
+  });
+});
+
 describe("sendAll", () => {
   const posts = ["Fed", "BoC", "ECB"].map((title) => ({ key: title, title, text: "" }));
 

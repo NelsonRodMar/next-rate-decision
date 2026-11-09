@@ -209,9 +209,13 @@ export async function readSent(store: SentStore): Promise<string[]> {
 }
 
 export async function writeSent(store: SentStore, keys: string[]) {
-  const res = await vercel(store, "/items", {
-    method: "PATCH",
-    body: { items: [{ operation: "upsert", key: SENT_ITEM, value: keys.slice(-KEEP) }] },
-  });
+  const save = (operation: "upsert" | "create") =>
+    vercel(store, "/items", {
+      method: "PATCH",
+      body: { items: [{ operation, key: SENT_ITEM, value: keys.slice(-KEEP) }] },
+    });
+  let res = await save("upsert");
+  // The API answers an upsert of a missing item with a 404, so the first save creates it.
+  if (res.status === 404) res = await save("create");
   if (!res.ok) throw new Error(`Vercel responded ${res.status} saving the sent posts: ${await res.text()}`);
 }
