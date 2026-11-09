@@ -125,9 +125,11 @@ If a bank's site can't be read (it is down, or blocks the request), its pages sh
 
 ## X account
 
-[`.github/workflows/x-posts.yml`](.github/workflows/x-posts.yml) sends reminders by Telegram each morning, to copy and post on X by hand: a week before a bank's decision, on the morning of it (the morning before for banks announcing before the job runs), and its result, right or wrong. They only talk about the rate decision. There's no X API, and nothing is stored: each post goes by the date, so it comes up once. If the job doesn't run on a given day, that day's posts are skipped. If Polymarket or Telegram fails, the others still go out and the run is marked as failed, so GitHub reports it.
+[`.github/workflows/x-posts.yml`](.github/workflows/x-posts.yml) sends reminders by Telegram, to copy and post on X by hand: a week before a bank's decision, on the eve of it, and its result, right or wrong. They only talk about the rate decision, and each says when to post it (the morning of the decision, or the evening before for the BoJ and the RBA, which announce overnight in Europe). There's no X API.
 
-It needs two repository secrets: `TELEGRAM_BOT_TOKEN`, from Telegram's @BotFather, and `TELEGRAM_CHAT_ID`. Run the workflow by hand with "test" on to check them.
+GitHub can start scheduled jobs hours late, so the job is set for 23:17 UTC and each post is due over a window: the decision-day one during the last 36 hours, the week-before one from 7 days out, a result for 4 days after its market settles. The posts already sent are kept in the `next-rate-decision` Global Config store, so each goes out once; only this job reads or writes it, and the site doesn't use it. If the list can't be read, nothing is sent. If Polymarket, Telegram or the store fails, the run is marked as failed, so GitHub reports it.
+
+It needs three repository secrets: `TELEGRAM_BOT_TOKEN`, from Telegram's @BotFather, `TELEGRAM_CHAT_ID`, and `VERCEL_TOKEN`, a Vercel access token for the team. Run the workflow by hand with "test" on to check all three: it reads and saves the sent list unchanged, then sends a sample message.
 
 ## Analytics
 
