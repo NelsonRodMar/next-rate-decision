@@ -157,6 +157,8 @@ describe("the sent posts in Global Config", () => {
 
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     expect(await readSent(store)).toEqual([]);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 200 })));
+    expect(await readSent(store)).toEqual([]);
   });
 
   it("fails when the list can't be read, so nothing is sent twice", async () => {

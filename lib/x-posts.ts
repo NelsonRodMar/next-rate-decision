@@ -203,8 +203,11 @@ async function vercel(store: SentStore, path: string, init?: { method: string; b
 export async function readSent(store: SentStore): Promise<string[]> {
   const res = await vercel(store, `/item/${SENT_ITEM}`);
   if (res.status === 404) return []; // nothing sent yet
-  if (!res.ok) throw new Error(`Vercel responded ${res.status} reading the sent posts: ${await res.text()}`);
-  const { value } = (await res.json()) as { value?: unknown };
+  const body = await res.text();
+  if (!res.ok) throw new Error(`Vercel responded ${res.status} reading the sent posts: ${body}`);
+  // Nothing sent yet can also come back as an empty answer.
+  if (!body.trim()) return [];
+  const { value } = JSON.parse(body) as { value?: unknown };
   return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string") : [];
 }
 
