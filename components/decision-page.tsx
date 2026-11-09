@@ -135,7 +135,8 @@ export async function decisionMetadata(bankId: BankId, meeting?: string): Promis
     year: "numeric",
     timeZone: bank.timeZone,
   });
-  const title = `${pageTitle(bank)}: ${d.implied.label} Expected on ${day}`;
+  // The question, not the answer: the forecast is what the page is for.
+  const title = `${pageTitle(bank)}, ${day}: Cut, Hold or Hike?`;
   const description = `See the expected decision live for the ${d.meetingLabel} ${bank.committee} meeting, the current ${bank.rateShortName} and how often we got it right in the past.`;
   return {
     title: { absolute: title },
