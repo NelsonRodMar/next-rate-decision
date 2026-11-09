@@ -5,7 +5,7 @@ for (const bank of BANK_PAGES) {
     const response = await page.goto(bank.path);
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(
-      new RegExp(`^${bank.title}: (Hold|Cut|Hike).* Expected on [A-Z][a-z]+ \\d+$`),
+      new RegExp(`^${bank.title}: (Hold|Cut|Hike).* Expected on [A-Z][a-z]+ \\d+, \\d{4}$`),
     );
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(bank.title);
     // What chat previews and search results show: no odds or probability.

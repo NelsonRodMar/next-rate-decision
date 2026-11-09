@@ -128,9 +128,11 @@ export function bankFaq(bank: Bank, d: Decision, rate: PolicyRate | null) {
 export async function decisionMetadata(bankId: BankId, meeting?: string): Promise<Metadata> {
   const bank = BANKS[bankId];
   const d = await getNextDecision(bankId);
+  // With the year, as people search for it ("rba rate decision november 2026").
   const day = new Date(d.announcementDate).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
+    year: "numeric",
     timeZone: bank.timeZone,
   });
   const title = `${pageTitle(bank)}: ${d.implied.label} Expected on ${day}`;
