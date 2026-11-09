@@ -1,10 +1,12 @@
-# Sends the X account's posts by Telegram each morning, to copy and post by hand. Run it
-# from the Actions tab with "test" on to check the Telegram setup.
+# Sends the X account's posts by Telegram, to copy and post by hand. It's set for the evening
+# before, as GitHub can start scheduled jobs hours late; the posts already sent are kept in
+# the Global Config store below, so each goes out once. Run it from the Actions tab with
+# "test" on to check the Telegram setup.
 name: X posts
 
 on:
   schedule:
-    - cron: "0 7 * * *"
+    - cron: "17 23 * * *" # off the hour, when GitHub's queue is busiest
   workflow_dispatch:
     inputs:
       test:
@@ -23,6 +25,9 @@ jobs:
       NEXT_PUBLIC_SITE_URL: https://www.nextratedecision.com
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GLOBAL_CONFIG_ID: ecfg_q4fcemqatjrwkn5c4xiogndvpmmm # the "next-rate-decision" store
+      VERCEL_TEAM_ID: team_BaZIrgVg12POtUodNHdW7ww0
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
