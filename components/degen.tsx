@@ -147,11 +147,12 @@ export function DegenButton({
               )}
             </p>
           )}
+          {/* A referral link, marked like the footer's (see SiteFooter). */}
           <a
             href={url}
             {...track("polymarket_clicked", { bank, from: "brrr" })}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="sponsored noopener"
             className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2 font-semibold text-amber-950 shadow-sm transition hover:bg-amber-300"
           >
             Take this position on Polymarket
