@@ -56,8 +56,8 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 Every meeting has its own page, `/<bank>/<YYYY-MM>` (the month of the decision in the bank's time zone, e.g. `/fed/2026-10`), so a shared link keeps a matching preview after the bank's page has moved on to its next meeting.
 
 - **Before the decision** it shows the same live forecast as the bank's page. Its canonical link points to the bank's page, so the two don't compete in search results.
-- **After the decision** it shows the result, our forecast a week before (the market's most likely outcome then, as in the track record) with ✓ or ✗, how the odds moved (in words from a month before, such as when the eventual favorite took the lead, and each outcome's odds 1 month, 1 week and 1 day before), the track record with this meeting's tile marked, and the bank's FAQ, which leads on to its next meeting. Its title and heading use full month names ("Fed Rate Decision, September 15-16, 2026: Hike 25 bps"), as people search for them. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
-- **Between the announcement and Polymarket settling the market** (usually a few hours), it says the decision is out and the result is coming.
+- **After the decision** it shows the result, our forecast a week before (the market's most likely outcome then, as in the track record) with ✓ or ✗, a button with a red Live sign to the bank's next decision and its date (the strip at the top lists only the other banks), how the odds moved (in words from a month before, such as when the eventual favorite took the lead, and each outcome's odds 1 month, 1 week and 1 day before), the track record with this meeting's tile marked, and the bank's FAQ, which leads on to its next meeting. Its title and heading use full month names ("Fed Rate Decision, September 15-16, 2026: Hike 25 bps"), as people search for them. Its share image shows the same. It becomes a page of its own for search engines, listed in the sitemap.
+- **Between the announcement and Polymarket settling the market** (usually a few hours), it says the decision is out and the result is coming, with the same button.
 - The Share button links here, and the track record's tiles link to past meetings. The next meeting's page and share image are built ahead; past meetings are built on their first visit, then cached, so a slow Polymarket can't fail a deploy. Any other `/<word>/<word>` address is not found.
 
 ### Across the site
@@ -153,6 +153,7 @@ Audience measurement uses [PostHog](https://posthog.com) in cookieless mode, so 
 | `track_record_horizon_selected` | 1 month / 1 week / 1 day before chosen | `bank`, `horizon` |
 | `track_record_meetings_selected` | How many past decisions to count picked | `bank`, `value` |
 | `past_meeting_clicked` | A past meeting opened from the accuracy section | `bank`, `meeting` (e.g. `2026-09`) |
+| `next_decision_clicked` | The Live button to the bank's next decision, on a past meeting's page | `bank`, `from` (`result`, or `pending` before the market settles) |
 | `brrr_toggled` | The Brrr pill pressed | `bank`, `state` (`on`, `off`) |
 | `polymarket_clicked` | A link to Polymarket: in the footer or the Brrr panel | `bank`, `from` (`footer`, `brrr`) |
 | `printer_pressed` | The 404 page's money printer pressed | |

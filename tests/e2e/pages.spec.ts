@@ -190,7 +190,11 @@ test.describe("meeting pages", () => {
     );
   });
 
-  test("a decided meeting shows its result and our forecast", async ({ page, isMobile }) => {
+  test("a decided meeting shows its result and our forecast", async ({
+    page,
+    isMobile,
+    analytics,
+  }) => {
     test.skip(isMobile, "the share menu is the system sheet on phones");
     const [year, month] = (await nextMeeting(page, "/boe")).split("/")[2].split("-").map(Number);
     // The BoE meets about every six weeks: one of the three months before has a meeting.
@@ -232,7 +236,15 @@ test.describe("meeting pages", () => {
       await expect(
         page.getByRole("heading", { name: "When is the next Bank of England meeting?" }),
       ).toBeAttached();
-      await expect(page.getByRole("link", { name: /^See the next/ })).toHaveCount(0);
+
+      // On to the bank's next decision: the strip at the top lists only the other banks.
+      await page.getByRole("link", { name: /Next BoE decision/ }).click();
+      await expect(page).toHaveURL("/boe", { timeout: 20_000 });
+      await expect
+        .poll(() => analytics.events().find((e) => e.event === "next_decision_clicked")?.properties, {
+          timeout: 15_000,
+        })
+        .toMatchObject({ bank: "boe", from: "result" });
     }
     expect(found, "a decided BoE meeting in the last three months").toBe(true);
   });
