@@ -42,6 +42,11 @@ for (const bank of BANK_PAGES) {
     await expect(dates.getByRole("listitem").first()).toBeAttached();
     await expect(dates.getByText("Next", { exact: true })).toBeAttached();
     await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+    // Our referral link, marked as one, and sent with the site as referrer.
+    await expect(page.getByRole("link", { name: "Live from Polymarket" })).toHaveAttribute(
+      "rel",
+      "sponsored noopener",
+    );
   });
 }
 
@@ -268,6 +273,7 @@ test("the Brrr pill shows what $100 would pay", async ({ page, analytics }) => {
   // Compounded while every call was right, otherwise a fresh $100 per meeting.
   await expect(page.getByText(/^\$100 on (each of )?our last \d+ Fed predictions, /)).toBeVisible();
   await expect(position).toHaveAttribute("href", /^https:\/\/polymarket\.com\/event\/.+\?via=nextratedecision$/);
+  await expect(position).toHaveAttribute("rel", "sponsored noopener");
   await expect
     .poll(() => analytics.events().find((e) => e.event === "brrr_toggled")?.properties, {
       timeout: 15_000,

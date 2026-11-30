@@ -382,11 +382,14 @@ export function SiteFooter({
 }) {
   return (
     <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-black/5 px-4 py-4 text-xs text-muted min-[375px]:gap-x-4 sm:px-6 md:flex-nowrap md:justify-between dark:border-white/10">
+      {/* Our referral link, so "sponsored", as Google asks of affiliate links. No
+          "noreferrer": the browser then tells Polymarket the click came from this site (its
+          domain only, never the page), which is how Dub tells real clicks from crawlers. */}
       <a
         href={url}
         {...track("polymarket_clicked", { bank: bankId, from: "footer" })}
         target="_blank"
-        rel="noopener noreferrer"
+        rel="sponsored noopener"
         className="flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
       >
         {live ? (
