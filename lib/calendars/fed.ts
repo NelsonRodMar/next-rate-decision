@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -15,7 +16,7 @@ const CALENDAR_URL = "https://www.federalreserve.gov/monetarypolicy/fomccalendar
 export async function getFedCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadFedCalendar();
+    const meetings = listed(await loadFedCalendar(), "Fed calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {

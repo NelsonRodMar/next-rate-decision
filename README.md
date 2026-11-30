@@ -92,23 +92,24 @@ flowchart LR
   C["Polymarket CLOB API<br/>price history"] --> A
   S["Saved Polymarket data<br/>data/polymarket.json"] --> A
   S -->|if Polymarket fails| N
+  S -->|if a bank's site fails| F
   N --> P["Pages, carousel,<br/>share images, metadata"]
   A --> P
 ```
 
-No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. If a meeting's decision comes out during the outage, the page says so and hides the pill. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
+No API keys or database: every source is public. What Polymarket already told us is kept in [`data/polymarket.json`](data/polymarket.json): settled meetings, which never change, and each bank's last forecast, along with each bank's official calendar from the start of the year. `npm run polymarket` updates it, and so does a [daily GitHub Action](.github/workflows/polymarket.yml), which commits that one file straight to `main` and sends an email through a GitHub mention. So past pages and builds don't depend on Polymarket, and if it stops answering, requests give up after 5 seconds and pages show the last forecast with its date, and the Brrr pill with the last price, until it's back. If a meeting's decision comes out during the outage, the page says so and hides the pill. Other data is cached in the server's memory (and in the pages and images built at deploy), so traffic never multiplies requests to the sources; a new deploy starts from scratch.
 
 | Data | Source | Refreshed |
 | --- | --- | --- |
 | Expected decision and probability | Polymarket Gamma API | Every minute |
-| Meeting dates | Each bank's official calendar | Daily |
+| Meeting dates | Each bank's official calendar, or its copy in `data/polymarket.json` while the bank's site can't be read | Daily |
 | Past results (track record, meeting pages, sitemap) | `data/polymarket.json`, plus any newer ones from the Polymarket Gamma API | Hourly |
 | Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket CLOB API (price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
 | Current rate | Each bank's own data: the New York Fed's rates API, the ECB Data Portal, the Bank of England's database, the Bank of Japan's home page, the RBA's cash rate page and the Bank of Canada's Valet API | Hourly |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
 
-If a bank's site can't be read (it is down, or blocks the request), its pages show the decision day instead of the official dates, the build log notes it, and the next request tries again a few minutes later; the build never fails because of it. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
+If a bank's site can't be read (it is down, blocks the request, or answers with a page that lists no meetings), its pages use the copy of its calendar saved in `data/polymarket.json`, the log notes it, and the next request tries again a few minutes later; the build never fails because of it. Only without a saved copy do pages fall back to the market's description, then to the decision day. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
 
 ## Deploy on Vercel
 
@@ -210,11 +211,11 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/banks.ts` | One entry per central bank: names, flag, committee, time zone, announcement time, FAQ, Polymarket filters, calendar |
 | `lib/polymarket.ts` | Finds a bank's next unresolved meeting, its expected outcome and announcement time; builds Polymarket links |
 | `lib/rates.ts` | Reads each bank's current policy rate from its own data |
-| `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`) |
+| `lib/calendars/` | Reads meeting dates from each bank's official calendar; `index.ts` has the shared helpers (`fetchCalendarPage()`, `calendarUnavailable()`, `listed()`) and `officialCalendar()`, which falls back to the saved copy |
 | `lib/accuracy.ts` | Each bank's settled meetings, the market's forecast before each, for the track record |
 | `lib/track-record.ts`, `components/track-record.tsx` | What the track record adds up to, for the number of meetings a visitor picks |
 | `lib/degen.ts`, `components/degen.tsx`, `components/bills.tsx` | The Brrr pill: what $100 would pay, its panel, and the dollar bills it shares with the 404 page |
-| `lib/saved.ts`, `lib/odds.ts` | Reads `data/polymarket.json`, and the shape of a meeting's odds |
+| `lib/saved.ts`, `lib/odds.ts` | Reads `data/polymarket.json` (meetings, forecasts and calendars), and the shape of a meeting's odds |
 | `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
@@ -238,11 +239,11 @@ The first time, install the test browser with `npx playwright install chromium`.
 ## Adding a central bank
 
 1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
-2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Copy an existing reader's shape: load pages with `fetchCalendarPage()`, and let the cached function fall back to `calendarUnavailable()` instead of throwing. Include past meetings if the bank publishes them, so the track record shows official dates. Add a test with a sample of the page to `tests/unit/calendars.test.ts`.
+2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Copy an existing reader's shape: load pages with `fetchCalendarPage()`, check what it found with `listed()`, and let the cached function fall back to `calendarUnavailable()` instead of throwing. Include past meetings if the bank publishes them, so the track record shows official dates. Add a test with a sample of the page to `tests/unit/calendars.test.ts`.
 3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), the name of its policy rate, Polymarket filters, calendar and any bank-specific FAQ.
 4. Add a reader for its current rate to `SOURCES` in `lib/rates.ts`, from the bank's own data, and a test with a sample of the response to `tests/unit/rates.test.ts`.
 5. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
-6. Run `npm run polymarket` to save its past meetings and first forecast.
+6. Run `npm run polymarket` to save its past meetings, first forecast and calendar.
 
 The carousel, meeting pages and the sitemap pick it up automatically.
 

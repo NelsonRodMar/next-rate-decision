@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -16,7 +17,7 @@ const ACCOUNTS_URL = (year: number) =>
 export async function getEcbCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadEcbCalendar();
+    const meetings = listed(await loadEcbCalendar(), "ECB calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {
@@ -27,7 +28,8 @@ export async function getEcbCalendar(): Promise<CalendarMeeting[]> {
 async function loadEcbCalendar(): Promise<CalendarMeeting[]> {
   const year = new Date().getFullYear();
   const lists = await Promise.all([
-    getUpcomingMeetings(),
+    // Upcoming meetings are the ones pages need; the accounts only add past ones.
+    getUpcomingMeetings().then((meetings) => listed(meetings, "ECB calendar")),
     // Two years back covers the 15 meetings of the track record.
     ...[year, year - 1, year - 2].map((y) => getAccountMeetings(y).catch(() => [])),
   ]);

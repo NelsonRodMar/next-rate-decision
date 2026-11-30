@@ -1,8 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { calendarMeeting, findMeeting, monthIndex } from "@/lib/calendars";
+import { BANKS } from "@/lib/banks";
+import { calendarMeeting, findMeeting, monthIndex, officialCalendar } from "@/lib/calendars";
 import { getBoeCalendar } from "@/lib/calendars/boe";
 import { getEcbCalendar } from "@/lib/calendars/ecb";
 import { getFedCalendar } from "@/lib/calendars/fed";
+import { getRbaCalendar } from "@/lib/calendars/rba";
+
+// The saved copy of the RBA's calendar, as data/polymarket.json would have it.
+vi.mock("@/lib/saved", async (original) => ({
+  ...(await original<typeof import("@/lib/saved")>()),
+  savedCalendar: (bankId: string) =>
+    bankId === "rba"
+      ? [{ label: "December 7-8, 2026", shortLabel: "Dec 7-8, 2026", decisionDay: "2026-12-08" }]
+      : [],
+}));
 
 // Answers fetch with the HTML of the first route whose key the URL contains.
 function mockPages(routes: Record<string, string>) {
@@ -119,6 +130,7 @@ describe("getFedCalendar", () => {
 
   it("says who is asking, since some banks block Node's default user agent", async () => {
     mockPages({ federalreserve: "" });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     await getFedCalendar();
     const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
     expect(new Headers(init.headers).get("User-Agent")).toBe(
@@ -176,5 +188,57 @@ describe("getEcbCalendar", () => {
       ]),
     );
     expect(labels).toHaveLength(5);
+  });
+});
+
+describe("getRbaCalendar", () => {
+  // As the page lists them since November 2026: "schedule", a caption with a class and
+  // spaces, a row for months without meetings, and the Payments System Board after.
+  const schedule = (year: number, ...cells: string[]) =>
+    `<table class="table-linear"><caption class="no-wrap"> Board meeting schedule ${year} </caption>` +
+    `<tbody><tr><th colspan="3">January</th></tr>` +
+    cells.map((cell) => `<tr><th scope="row">Month</th>\n<td>${cell}</td><td>19 November</td></tr>`).join("") +
+    "</tbody></table>";
+
+  it("reads the Monetary Policy Board's meetings, across months too", async () => {
+    mockPages({
+      "rba.gov.au": [
+        schedule(2026, "2&ndash;3 February", "31 March&ndash;1 April", "7&ndash;8 December"),
+        schedule(2027, "1&ndash;2 February"),
+      ].join("\n"),
+    });
+    expect((await getRbaCalendar()).map((m) => m.label)).toEqual([
+      "February 2-3, 2026",
+      "March 31-April 1, 2026",
+      "December 7-8, 2026",
+      "February 1-2, 2027",
+    ]);
+  });
+
+  it("still reads the tables' earlier captions", async () => {
+    mockPages({
+      "rba.gov.au": `<table><caption>Board meeting schedules 2026</caption><tr><th scope="row">December</th><td>7&ndash;8 December</td></tr></table>`,
+    });
+    expect((await getRbaCalendar()).map((m) => m.label)).toEqual(["December 7-8, 2026"]);
+  });
+
+  it("counts a page without meetings as unavailable, such as one blocking the request", async () => {
+    mockPages({ "rba.gov.au": "<html><body>Access denied</body></html>" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(getRbaCalendar()).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("RBA calendar lists no meetings"));
+  });
+});
+
+describe("officialCalendar", () => {
+  it("reads the bank's own calendar first", async () => {
+    const live = [calendarMeeting(2026, 11, 8, 11, 7)];
+    expect(await officialCalendar({ ...BANKS.rba, calendar: async () => live })).toBe(live);
+  });
+
+  it("falls back to the saved copy while the bank's site can't be read", async () => {
+    const blocked = { ...BANKS.rba, calendar: async () => [] };
+    expect((await officialCalendar(blocked)).map((m) => m.label)).toEqual(["December 7-8, 2026"]);
+    expect(await officialCalendar({ ...BANKS.boe, calendar: async () => [] })).toEqual([]);
   });
 });

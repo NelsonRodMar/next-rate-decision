@@ -1,7 +1,8 @@
-// Saves what Polymarket knows into data/polymarket.json (see lib/saved.ts). Run with
-// `npm run polymarket`; a scheduled GitHub Action does too. Settled meetings never change,
-// so they're only added. A forecast is replaced when it says something new or gets old,
-// not for every small price move, so the file only changes when it matters.
+// Saves what Polymarket knows into data/polymarket.json (see lib/saved.ts), with each
+// bank's official calendar. Run with `npm run polymarket`; a scheduled GitHub Action does
+// too. Settled meetings never change, so they're only added. A forecast is replaced when
+// it says something new or gets old, not for every small price move, and a calendar when
+// the bank changes it, so the file only changes when it matters.
 import { readFile, writeFile } from "node:fs/promises";
 import { meetingsToSave } from "@/lib/accuracy";
 import { BANK_LIST, type BankId } from "@/lib/banks";
@@ -50,14 +51,29 @@ for (const bank of BANK_LIST) {
     failures.push(`${bank.id} forecast: ${message(error)}`);
   }
 
+  // The official dates from the start of this year, for pages to fall back on while the
+  // bank's site can't be read. Kept as they were if it can't be read now either.
+  const thisYear = `${new Date().getUTCFullYear()}-01-01`;
+  const calendar = (await bank.calendar())
+    .filter((m) => m.decisionDay >= thisYear)
+    .sort((a, b) => a.decisionDay.localeCompare(b.decisionDay));
+  if (calendar.length === 0) {
+    failures.push(`${bank.id} calendar`);
+  } else if (JSON.stringify(calendar) !== JSON.stringify(saved.calendar)) {
+    saved.calendar = calendar;
+    changes.push(`${bank.shortName}: official dates saved, ${calendar.at(-1)!.label} the last`);
+  }
+
   banks[bank.id] = saved;
 }
 
-// One meeting per line, so a new meeting is one new line in the diff.
-const bankJson = ({ meetings, forecast }: SavedBank) =>
-  `{\n      "forecast": ${JSON.stringify(forecast)},\n      "meetings": [\n${meetings
-    .map((m) => `        ${JSON.stringify(m)}`)
-    .join(",\n")}\n      ]\n    }`;
+// One item per line, so a new meeting is one new line in the diff.
+const list = (items: unknown[]) =>
+  items.length === 0
+    ? "[]"
+    : `[\n${items.map((item) => `        ${JSON.stringify(item)}`).join(",\n")}\n      ]`;
+const bankJson = ({ meetings, forecast, calendar = [] }: SavedBank) =>
+  `{\n      "forecast": ${JSON.stringify(forecast)},\n      "calendar": ${list(calendar)},\n      "meetings": ${list(meetings)}\n    }`;
 const after = `{\n  "banks": {\n${BANK_LIST.filter((b) => banks[b.id])
   .map((b) => `    "${b.id}": ${bankJson(banks[b.id]!)}`)
   .join(",\n")}\n  }\n}\n`;

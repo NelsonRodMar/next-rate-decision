@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -10,13 +11,13 @@ import {
 const CALENDAR_URL = "https://www.rba.gov.au/schedules-events/board-meeting-schedules.html";
 
 // Monetary Policy Board meetings from the RBA's schedule: one table per year
-// ("Board meeting schedules 2026"), the Monetary Policy Board in the first cell of each
-// month's row, e.g. "2&ndash;3 February" or "31 March&ndash;1 April". The page lists the
-// current and next years.
+// ("Board meeting schedule 2026", "schedules" until November 2026), the Monetary Policy
+// Board in the first cell of each month's row, e.g. "2&ndash;3 February" or
+// "31 March&ndash;1 April". The page lists the current and next years.
 export async function getRbaCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadRbaCalendar();
+    const meetings = listed(await loadRbaCalendar(), "RBA calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {
@@ -31,7 +32,7 @@ async function loadRbaCalendar(): Promise<CalendarMeeting[]> {
 
   const meetings: CalendarMeeting[] = [];
   for (const [, yearText, table] of html.matchAll(
-    /Board meeting schedules (\d{4})\s*<\/caption>([\s\S]*?)<\/table>/g,
+    /Board meeting schedules? (\d{4})\s*<\/caption>([\s\S]*?)<\/table>/g,
   )) {
     const year = Number(yearText);
     for (const [, cell] of table.matchAll(/<th scope="row">[^<]*<\/th>\s*<td>([^<]*)<\/td>/g)) {

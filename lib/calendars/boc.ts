@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -16,7 +17,7 @@ const CALENDAR_URL = "https://www.bankofcanada.ca/core-functions/monetary-policy
 export async function getBocCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadBocCalendar();
+    const meetings = listed(await loadBocCalendar(), "Bank of Canada calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {

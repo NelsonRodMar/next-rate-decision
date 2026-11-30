@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -15,7 +16,7 @@ const CALENDAR_URL = "https://www.bankofengland.co.uk/monetary-policy/upcoming-m
 export async function getBoeCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadBoeCalendar();
+    const meetings = listed(await loadBoeCalendar(), "Bank of England calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {

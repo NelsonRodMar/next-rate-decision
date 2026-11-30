@@ -1,6 +1,6 @@
 import { cacheLife } from "next/cache";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
-import { calendarMeeting, findMeeting } from "@/lib/calendars";
+import { calendarMeeting, findMeeting, officialCalendar } from "@/lib/calendars";
 import { savedForecast } from "@/lib/saved";
 import { MONTHS, zonedParts, zonedTime } from "@/lib/time";
 
@@ -182,8 +182,9 @@ export async function fetchNextDecision(bankId: BankId): Promise<Decision> {
   const top = outcomes.reduce((best, o) => (o.price > best.price ? o : best));
 
   const announcementDate = decisionDate(bank, event);
-  // Show the meeting as the bank's calendar lists it; the decision day if its site is unreachable.
-  const calendar = await bank.calendar().catch(() => []);
+  // Show the meeting as the bank's calendar lists it (its saved copy if its site can't be
+  // read), then as the market's description does, then just the decision day.
+  const calendar = await officialCalendar(bank);
   const meeting =
     findMeeting(calendar, announcementDate, bank.timeZone) ??
     meetingFromDescription(bank, event.description)?.meeting;
