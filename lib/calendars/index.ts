@@ -1,4 +1,6 @@
 import { cacheLife } from "next/cache";
+import type { Bank } from "@/lib/banks";
+import { savedCalendar } from "@/lib/saved";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { MONTHS } from "@/lib/time";
 
@@ -17,6 +19,21 @@ export function calendarUnavailable(error: unknown): CalendarMeeting[] {
   console.warn(`${error instanceof Error ? error.message : error}; showing decision days instead`);
   cacheLife("minutes");
   return [];
+}
+
+// What a reader found, if anything. A page that answers without a single meeting is
+// something else, such as a page blocking the request: it counts as unavailable, so it's
+// logged and asked for again soon instead of being kept for days.
+export function listed(meetings: CalendarMeeting[], source: string) {
+  if (meetings.length === 0) throw new Error(`${source} lists no meetings`);
+  return meetings;
+}
+
+// The bank's calendar from its own site, or, while that can't be read, the copy the daily
+// update saved from it (scripts/update-polymarket.mts), so the dates stay official.
+export async function officialCalendar(bank: Bank): Promise<CalendarMeeting[]> {
+  const live = await bank.calendar().catch(() => []);
+  return live.length > 0 ? live : savedCalendar(bank.id);
 }
 
 // A scheduled meeting as the central bank's official calendar lists it.

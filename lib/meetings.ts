@@ -8,6 +8,7 @@ import {
   type Odds,
 } from "@/lib/accuracy";
 import { BANKS, type Bank, type BankId } from "@/lib/banks";
+import { officialCalendar } from "@/lib/calendars";
 import { getNextDecision, type Decision, type Direction } from "@/lib/polymarket";
 import { meetingKey } from "@/lib/meeting-path";
 import { zonedParts } from "@/lib/time";
@@ -51,7 +52,7 @@ export async function getMeeting(bankId: BankId, key: string): Promise<MeetingPa
   if (key > nextKey) return null;
   // Between the last settled meeting and the next one: just decided, not settled yet,
   // as long as the bank's calendar has a meeting that month.
-  const calendar = await bank.calendar().catch(() => []);
+  const calendar = await officialCalendar(bank);
   return calendar.some((m) => m.decisionDay.startsWith(key)) ? { status: "pending" } : null;
 }
 

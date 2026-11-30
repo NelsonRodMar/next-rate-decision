@@ -3,6 +3,7 @@ import {
   calendarMeeting,
   calendarUnavailable,
   fetchCalendarPage,
+  listed,
   monthIndex,
   type CalendarMeeting,
 } from "@/lib/calendars";
@@ -19,7 +20,7 @@ const CALENDAR_URLS = [
 export async function getBojCalendar(): Promise<CalendarMeeting[]> {
   "use cache";
   try {
-    const meetings = await loadBojCalendar();
+    const meetings = listed(await loadBojCalendar(), "Bank of Japan calendar");
     cacheLife("days");
     return meetings;
   } catch (error) {

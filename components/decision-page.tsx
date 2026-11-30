@@ -8,13 +8,18 @@ import { DegenButton } from "@/components/degen";
 import { DecisionsStrip } from "@/components/decisions-strip";
 import { Flag } from "@/components/flag";
 import { Logo } from "@/components/logo";
+import { MeetingDates } from "@/components/meeting-dates";
 import { ShareButton } from "@/components/share-button";
 import { TrackRecordProvider } from "@/components/track-record";
 import { getAccuracy } from "@/lib/accuracy";
 import { track } from "@/lib/analytics";
-import { BANKS, subject, type Bank, type BankId } from "@/lib/banks";
+import { announcementTime, BANKS, meetingName, subject, type Bank, type BankId } from "@/lib/banks";
+import { officialCalendar } from "@/lib/calendars";
 import { decisionIsOut, degenPosition } from "@/lib/degen";
+import { lastDecision, meetingDates, type LastDecision } from "@/lib/meeting-dates";
 import { meetingPath } from "@/lib/meeting-path";
+import { resultSummary } from "@/lib/meetings";
+import { chance } from "@/lib/odds";
 import { getNextDecision, type Decision } from "@/lib/polymarket";
 import { getPolicyRate, type PolicyRate } from "@/lib/rates";
 import { reminderLinks } from "@/lib/reminder";
@@ -51,13 +56,6 @@ const formatDay = (bank: Bank, iso: string) =>
     year: "numeric",
     timeZone: bank.timeZone,
   });
-
-// "at 2:00 p.m. ET", "at 12:00 p.m. UK time", "around 12:00 p.m. Tokyo time".
-const announcementTime = (bank: Bank) => {
-  const { hour, minute, approximate } = bank.announcement;
-  const clock = `${hour % 12 || 12}:${String(minute).padStart(2, "0")}`;
-  return `${approximate ? "around" : "at"} ${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
-};
 
 export const pageTitle = (bank: Bank) => `Next ${bank.shortName} Rate Decision`;
 export const pageUrl = (bank: Bank) =>
@@ -103,20 +101,38 @@ const currentRate = (bank: Bank, rate: PolicyRate) => {
   return `${whose} is ${rate.value}${rate.asOf ? `, as of ${formatIsoDay(rate.asOf)}` : ""}.`;
 };
 
-// The FAQ under every page of a bank: its next meeting and current rate, then
-// bank-specific questions. Without the rate (its source unreachable), that question is
-// left out.
-export function bankFaq(bank: Bank, d: Decision, rate: PolicyRate | null) {
+// "The Reserve Bank of Australia raised interest rates by 25 basis points at its
+// November 2-3, 2026 meeting. Its decisions in 2026 so far: 5 hikes and 2 holds."
+const lastAnswer = (bank: Bank, { meeting, year, yearOver, tally }: LastDecision) =>
+  `${subject(bank)} ${resultSummary(meeting)} at its ${meeting.meetingLongLabel} meeting.${tally ? ` Its decisions in ${year}${yearOver ? "" : " so far"}: ${tally}.` : ""}`;
+
+// The FAQ under every page of a bank: its next decision with the market's odds, its
+// current rate, its last decision (bank pages only) and its next meeting, then
+// bank-specific questions. Without the rate (its source unreachable) or a settled last
+// decision, that question is left out.
+export function bankFaq(
+  bank: Bank,
+  d: Decision,
+  rate: PolicyRate | null,
+  last: LastDecision | null = null,
+) {
+  const asOf = new Date(d.updatedAt).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: bank.timeZone,
+  });
   return [
     {
       q: `What is the next ${bank.shortName} rate decision?`,
-      a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. This is currently the most likely outcome.`,
+      a: `${subject(bank)} is expected to ${d.implied.summary} at its ${d.meetingLabel} meeting. Polymarket traders give this ${chance(d.implied.probability)} chance, as of ${asOf}.`,
     },
     ...(rate
       ? [{ q: `What is the current ${bank.shortName} interest rate?`, a: currentRate(bank, rate) }]
       : []),
+    ...(last ? [{ q: `What was the last ${bank.shortName} rate decision?`, a: lastAnswer(bank, last) }] : []),
     {
-      q: `When is the next ${bank.committee} meeting?`,
+      q: `When is the next ${meetingName(bank)} meeting?`,
       a: `The next ${bank.meetingPhrase} is ${d.meetingLabel}. The interest rate decision is ${bank.announcement.approximate ? "usually " : ""}announced ${announcementTime(bank)} on ${formatDay(bank, d.announcementDate)}${bank.announcement.approximate ? `, when the meeting ends (${bank.article} ${bank.name} sets no fixed time)` : ""}, ${bank.alongside}.`,
     },
     ...(bank.faq ?? []),
@@ -161,15 +177,20 @@ export async function decisionMetadata(bankId: BankId, meeting?: string): Promis
 
 export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meeting?: string }) {
   const bank = BANKS[bankId];
-  const [d, accuracy, rate] = await Promise.all([
+  const [d, accuracy, rate, calendar] = await Promise.all([
     getNextDecision(bankId),
     // The accuracy section is a nice-to-have: hide it rather than fail the page.
     getAccuracy(bankId).catch(() => null),
     getPolicyRate(bankId),
+    officialCalendar(bank),
   ]);
   const theme = THEMES[d.implied.direction];
 
-  const faq = bankFaq(bank, d, rate);
+  // Now, as of the forecast: the page is rebuilt with it, every few minutes.
+  const now = new Date(d.checkedAt ?? d.updatedAt);
+  const decided = accuracy?.map((m) => m.meeting) ?? [];
+  const faq = bankFaq(bank, d, rate, lastDecision(bank, calendar, decided, now));
+  const dates = meetingDates(bank, calendar, decisionIsOut(d) ? null : d.announcementDate, now);
   const degen = degenPosition(d);
 
   return (
@@ -304,6 +325,7 @@ export async function DecisionPage({ bankId, meeting }: { bankId: BankId; meetin
             className="mx-auto flex w-full max-w-2xl scroll-mt-8 flex-col gap-4 px-4 pb-16"
           >
             {accuracy && <Accuracy bank={bankId} bankName={bank.shortName} />}
+            <MeetingDates bank={bank} years={dates} direction={d.implied.direction} />
             <Faq items={faq} />
           </section>
         </main>

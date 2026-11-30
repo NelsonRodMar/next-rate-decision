@@ -30,6 +30,17 @@ for (const bank of BANK_PAGES) {
     const rate = page.getByRole("heading", { name: /^What is the current .+ interest rate\?$/ });
     await expect(rate).toBeAttached();
     await expect(rate.locator("+ p")).toHaveText(/ (is|has been) (around )?\d+\.\d{2}%/);
+    // The odds in words, with their date, for search results and AI answers to quote.
+    const next = page.getByRole("heading", { name: /^What is the next .+ rate decision\?$/ });
+    await expect(next.locator("+ p")).toHaveText(
+      / Polymarket traders give this (an? \d+%|more than a 99%) chance, as of [A-Z][a-z]+ \d+, \d{4}\.$/,
+    );
+
+    // The meetings to come from the bank's calendar, the next one marked: this also
+    // fails if a bank changes its calendar in a way we can no longer read.
+    const dates = page.getByRole("region", { name: /^Next .+ meeting dates$/ });
+    await expect(dates.getByRole("listitem").first()).toBeAttached();
+    await expect(dates.getByText("Next", { exact: true })).toBeAttached();
     await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   });
 }
@@ -219,7 +230,7 @@ test.describe("meeting pages", () => {
       // Its square in the accuracy section is marked, and links to the page itself.
       await expect(page.locator('a[aria-current="page"]')).toHaveAttribute("href", path);
       await expect(
-        page.getByRole("heading", { name: "When is the next MPC meeting?" }),
+        page.getByRole("heading", { name: "When is the next Bank of England meeting?" }),
       ).toBeAttached();
       await expect(page.getByRole("link", { name: /^See the next/ })).toHaveCount(0);
     }
