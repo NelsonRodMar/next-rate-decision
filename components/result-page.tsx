@@ -16,10 +16,12 @@ import {
 import { Flag } from "@/components/flag";
 import { ShareButton } from "@/components/share-button";
 import { getAccuracy, HORIZONS, type Meeting, type Odds } from "@/lib/accuracy";
+import { track } from "@/lib/analytics";
 import { BANKS, subject, type BankId } from "@/lib/banks";
 import { meetingPath, meetingUrl, monthLabel } from "@/lib/meeting-path";
 import { oddsStory, resultSummary } from "@/lib/meetings";
-import { getNextDecision, type Direction } from "@/lib/polymarket";
+import { decisionIsOut } from "@/lib/degen";
+import { getNextDecision, type Decision, type Direction } from "@/lib/polymarket";
 import { getPolicyRate } from "@/lib/rates";
 import { resultShareLinks } from "@/lib/share";
 import { SITE_NAME, X_HANDLE } from "@/lib/site";
@@ -33,8 +35,41 @@ const HEADLINES: Record<Direction, string> = {
   hike: "Rates went up",
 };
 
-const PILL =
-  "flex items-center gap-2 rounded-full border border-black/5 bg-white/70 px-4 py-2 text-sm font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300";
+// On to the bank's page and its live forecast, from a past meeting: nothing else on these
+// pages leads there, as the strip at the top lists only the other banks. The same pill as
+// Share, with a red "Live" sign, as on TV.
+function NextDecisionLink({
+  bankId,
+  from,
+  next,
+}: {
+  bankId: BankId;
+  from: "result" | "pending";
+  next: Decision | null;
+}) {
+  const bank = BANKS[bankId];
+  // "Dec 17", while the decision is still to come.
+  const when = next && !decisionIsOut(next) ? next.meetingShortLabel.replace(/, \d{4}$/, "") : null;
+  return (
+    <Link
+      href={bank.path}
+      {...track("next_decision_clicked", { bank: bankId, from })}
+      className="flex items-center gap-2.5 rounded-full border border-black/5 bg-white/70 py-1.5 pl-1.5 pr-4 text-sm font-medium text-zinc-600 shadow-sm backdrop-blur transition hover:text-foreground dark:border-white/10 dark:bg-white/5 dark:text-zinc-300"
+    >
+      <span className="flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-md shadow-red-600/40">
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="absolute inline-flex h-full w-full rounded-full bg-white opacity-75 motion-safe:animate-ping" />
+          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+        </span>
+        Live
+      </span>
+      <span className="whitespace-nowrap">
+        Next {bank.shortName} decision{when && ` · ${when}`}
+      </span>
+      <span aria-hidden>→</span>
+    </Link>
+  );
+}
 
 // Full month names, as people search: "Fed Rate Decision, September 15-16, 2026: Hike 25 bps".
 const pageTitle = (bankId: BankId, m: Meeting) =>
@@ -201,7 +236,10 @@ export async function ResultPage({
                   : `We predicted ${forecast.label} 1 week before: we missed this one`}
               </p>
             )}
-            <ShareButton bank={bankId} share={resultShareLinks(bank, m)} />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <NextDecisionLink bankId={bankId} from="result" next={next} />
+              <ShareButton bank={bankId} share={resultShareLinks(bank, m)} />
+            </div>
           </div>
         </section>
 
@@ -284,10 +322,7 @@ export function PendingPage({ bankId, meeting }: { bankId: BankId; meeting: stri
           The decision is out. The result will appear here once Polymarket settles the market,
           usually within a few hours.
         </p>
-        <Link href={bank.path} className={PILL}>
-          See the next {bank.shortName} decision
-          <span aria-hidden>→</span>
-        </Link>
+        <NextDecisionLink bankId={bankId} from="pending" next={null} />
       </main>
     </div>
   );
