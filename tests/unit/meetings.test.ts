@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BANKS } from "@/lib/banks";
 import { isMeetingKey, meetingKey, meetingPath, meetingUrl, monthLabel } from "@/lib/meeting-path";
 import { oddsStory, resultSummary } from "@/lib/meetings";
+import { chance } from "@/lib/odds";
 
 describe("meeting addresses", () => {
   it("names a meeting after the month of its decision in the bank's time zone", () => {
@@ -104,5 +105,18 @@ describe("oddsStory", () => {
 
   it("has nothing to say without price history", () => {
     expect(oddsStory(BANKS.fed, { outcomes: [], leaders: [] }, decidedAt)).toEqual([]);
+  });
+});
+
+describe("chance", () => {
+  it("says a probability as a sentence would", () => {
+    expect(chance(0.9714)).toBe("a 97%");
+    expect(chance(0.8)).toBe("an 80%");
+    expect(chance(0.11)).toBe("an 11%");
+    expect(chance(0.18)).toBe("an 18%");
+    expect(chance(0.08)).toBe("an 8%");
+    expect(chance(0.45)).toBe("a 45%");
+    // Not a rounded 100%: the market still gives the other outcomes a chance.
+    expect(chance(0.996)).toBe("more than a 99%");
   });
 });

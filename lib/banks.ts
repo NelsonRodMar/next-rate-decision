@@ -17,6 +17,9 @@ export type Bank = {
   shortName: string; // "Fed", as in "Next Fed Rate Decision"
   flag: FlagCode;
   committee: string; // "FOMC", as in "FOMC meeting · October 27-28, 2026"
+  // How people name its meetings when it isn't the committee: "Bank of England", as in
+  // "When is the next Bank of England meeting?" and "Bank of England meeting dates".
+  meetingName?: string;
   meetingPhrase: string; // completes "The next <meetingPhrase> is October 27-28, 2026."
   rateName: string; // completes "The Federal Reserve's <rateName> is 3.75% to 4.00%"
   rateShortName: string; // completes "the current <rateShortName>" in search results
@@ -83,6 +86,8 @@ export const BANKS: Record<BankId, Bank> = {
     shortName: "BoE",
     flag: "gb",
     committee: "MPC",
+    // UK searches ask about "the next Bank of England meeting", rarely the MPC.
+    meetingName: "Bank of England",
     meetingPhrase: "Monetary Policy Committee (MPC) meeting",
     rateName: "policy rate, Bank Rate,",
     rateShortName: "Bank Rate",
@@ -259,3 +264,14 @@ export const BANK_LIST = [BANKS.fed, BANKS.boe, BANKS.ecb, BANKS.boj, BANKS.rba,
 // "The Federal Reserve", "The Bank of England".
 export const subject = (bank: Bank) =>
   `${bank.article ? `${bank.article[0].toUpperCase()}${bank.article.slice(1)} ` : ""}${bank.name}`;
+
+// What people call its meetings: "Bank of England", as in "When is the next Bank of
+// England meeting?". The committee's name, unless the bank says otherwise.
+export const meetingName = (bank: Bank) => bank.meetingName ?? bank.committee;
+
+// "at 2:00 p.m. ET", "at 12:00 p.m. UK time", "around 12:00 p.m. Tokyo time".
+export const announcementTime = (bank: Bank) => {
+  const { hour, minute, approximate } = bank.announcement;
+  const clock = `${hour % 12 || 12}:${String(minute).padStart(2, "0")}`;
+  return `${approximate ? "around" : "at"} ${clock} ${hour < 12 ? "a.m." : "p.m."} ${bank.timeZoneLabel}`;
+};

@@ -48,7 +48,8 @@ Each bank has its own page, with meeting dates as the bank's official calendar l
 - **Brrr.** A pill, with dollar bills flying out like the 404 page's money printer, that shows what $100 on Polymarket would pay on the expected outcome at its current price. Pressing it adds the profit, what $100 on our forecast a week before past meetings would have made (with the winnings rolled over while every call was right, otherwise a fresh $100 per meeting, losses included), and a link to take the position on Polymarket. It's closed on every visit and nothing is stored in the browser.
 - **Live from Polymarket.** A badge in the footer links to the meeting's market.
 - **Track record.** How often the market's most likely outcome matched the bank's decision one month, one week and one day before, over the bank's most recent meetings: 15 at first, 9 on phones so they fit on one line (fewer where Polymarket's history is shorter), or as many as a visitor picks, and the Brrr pill's figures follow. Each past decision is a tile with its official meeting dates, linking to its meeting page.
-- **FAQ.** The next decision, the bank's current rate (from its own data, with the date it applies to) and when the next decision is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted.
+- **Meeting dates.** The meetings still to come this year and next, as the bank's calendar lists them, each a small calendar page under its year, the next one marked in the color of its forecast, and when decisions are announced ("Next RBA meeting dates"), so the pages answer searches such as "when is the next RBA meeting". Past decisions are in the track record.
+- **FAQ.** The next decision with the market's odds and their date ("Polymarket traders give this a 97% chance, as of November 30, 2026."), the bank's current rate (from its own data, with the date it applies to), its last decision with that year's tally ("Its decisions in 2026 so far: 5 hikes and 2 holds."), and when the next decision is announced, plus bank-specific answers: which rate the forecast covers (ECB, Bank of Japan, RBA, Bank of Canada) and how the Bank of Japan's smaller moves are counted. Questions use the names people search for: "When is the next Bank of England meeting?", not the MPC.
 
 ### Meeting pages
 
@@ -109,7 +110,7 @@ No API keys or database: every source is public. What Polymarket already told us
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
 
-If a bank's site can't be read (it is down, blocks the request, or answers with a page that lists no meetings), its pages use the copy of its calendar saved in `data/polymarket.json`, the log notes it, and the next request tries again a few minutes later; the build never fails because of it. Only without a saved copy do pages fall back to the market's description, then to the decision day. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
+If a bank's site can't be read (it is down, blocks the request, or answers with a page that lists no meetings), its pages use the copy of its calendar saved in `data/polymarket.json`, the log notes it, and the next request tries again a few minutes later; the build never fails because of it. Only without a saved copy do pages fall back to the market's description, then to the decision day, and the meeting dates section is hidden. Requests to the banks' sites identify the site (`Next Rate Decision (+https://www.nextratedecision.com)`), since some block anonymous scripts: the RBA rejects Node's default user agent.
 
 ## Deploy on Vercel
 
@@ -219,6 +220,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 | `lib/meetings.ts`, `lib/meeting-path.ts` | What a meeting page shows (upcoming, decided or awaiting settlement) and meeting addresses |
 | `lib/time.ts` | Time-zone helpers |
 | `lib/reminder.ts`, `app/reminder/[file]/route.ts`, `components/add-to-calendar.tsx` | The Remind me button: Google Calendar and Outlook links, and the `.ics` file |
+| `lib/meeting-dates.ts`, `components/meeting-dates.tsx` | The upcoming meeting dates section, and the last decision in the FAQ |
 | `lib/share.ts`, `components/share-button.tsx` | The Share button: share text and links for each network |
 | `lib/analytics.ts`, `instrumentation-client.ts`, `app/privacy/` | Cookieless PostHog analytics, the `track()` helper and the privacy page with its opt-out |
 | `app/not-found.tsx`, `components/money-printer.tsx` | The money-printer 404 page |
@@ -240,7 +242,7 @@ The first time, install the test browser with `npx playwright install chromium`.
 
 1. Check that Polymarket lists the bank's decisions as a recurring series with the usual outcomes ("25 bps decrease", "No change", …, or direction-only "Increase" / "No Change" / "Decrease"). Older markets are often spread over other series or tags: list every filter needed.
 2. Write a reader for the bank's official calendar in `lib/calendars/<id>.ts`, returning its meetings with `calendarMeeting()`. Copy an existing reader's shape: load pages with `fetchCalendarPage()`, check what it found with `listed()`, and let the cached function fall back to `calendarUnavailable()` instead of throwing. Include past meetings if the bank publishes them, so the track record shows official dates. Add a test with a sample of the page to `tests/unit/calendars.test.ts`.
-3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee, time zone, announcement time (marked `approximate` if the bank sets none), the name of its policy rate, Polymarket filters, calendar and any bank-specific FAQ.
+3. Add the bank to `BANKS` and `BANK_LIST` in `lib/banks.ts`: names, flag (add its shapes to `lib/flags.ts`), committee (and `meetingName` if people call its meetings something else, as with the Bank of England), time zone, announcement time (marked `approximate` if the bank sets none), the name of its policy rate, Polymarket filters, calendar and any bank-specific FAQ.
 4. Add a reader for its current rate to `SOURCES` in `lib/rates.ts`, from the bank's own data, and a test with a sample of the response to `tests/unit/rates.test.ts`.
 5. Copy `app/boe/` to `app/<id>/` and change the bank id in both files.
 6. Run `npm run polymarket` to save its past meetings, first forecast and calendar.
