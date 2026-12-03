@@ -54,7 +54,7 @@
       ]
     },
     "boe": {
-      "forecast": {"bankId":"boe","meetingLabel":"December 17, 2026","meetingShortLabel":"Dec 17, 2026","announcementDate":"2026-12-17T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.745679012345679,"price":0.755},"url":"https://polymarket.com/event/bank-of-england-decision-in-december-2026?via=nextratedecision","updatedAt":"2026-11-25T15:19:29.954Z"},
+      "forecast": {"bankId":"boe","meetingLabel":"December 17, 2026","meetingShortLabel":"Dec 17, 2026","announcementDate":"2026-12-17T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.7822620827105132,"price":0.785},"url":"https://polymarket.com/event/bank-of-england-decision-in-december-2026?via=nextratedecision","updatedAt":"2026-12-03T04:37:33.848Z"},
       "calendar": [
         {"label":"February 5, 2026","shortLabel":"Feb 5, 2026","decisionDay":"2026-02-05"},
         {"label":"March 19, 2026","shortLabel":"Mar 19, 2026","decisionDay":"2026-03-19"},
