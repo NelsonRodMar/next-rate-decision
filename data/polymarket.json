@@ -197,7 +197,7 @@
       ]
     },
     "boc": {
-      "forecast": {"bankId":"boc","meetingLabel":"December 9, 2026","meetingShortLabel":"Dec 9, 2026","announcementDate":"2026-12-09T14:45:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.841261892839259,"price":0.84},"url":"https://polymarket.com/event/bank-of-canada-decision-in-december-20260908230600011?via=nextratedecision","updatedAt":"2026-11-30T16:36:46.621Z"},
+      "forecast": {"bankId":"boc","meetingLabel":"December 9, 2026","meetingShortLabel":"Dec 9, 2026","announcementDate":"2026-12-09T14:45:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9510733899151275,"price":0.9525},"url":"https://polymarket.com/event/bank-of-canada-decision-in-december-20260908230600011?via=nextratedecision","updatedAt":"2026-12-07T16:41:08.638Z"},
       "calendar": [
         {"label":"January 28, 2026","shortLabel":"Jan 28, 2026","decisionDay":"2026-01-28"},
         {"label":"March 18, 2026","shortLabel":"Mar 18, 2026","decisionDay":"2026-03-18"},
