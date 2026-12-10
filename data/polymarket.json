@@ -1,7 +1,7 @@
 {
   "banks": {
     "fed": {
-      "forecast": {"bankId":"fed","meetingLabel":"December 8-9, 2026","meetingShortLabel":"Dec 8-9, 2026","announcementDate":"2026-12-09T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9429714857428715,"price":0.9425},"url":"https://polymarket.com/event/fed-decision-in-december-20260729232808632?via=nextratedecision","updatedAt":"2026-12-04T05:44:16.660Z"},
+      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.6805762543467461,"price":0.685},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-10T20:36:49.346Z"},
       "calendar": [
         {"label":"January 27-28, 2026","shortLabel":"Jan 27-28, 2026","decisionDay":"2026-01-28"},
         {"label":"March 17-18, 2026","shortLabel":"Mar 17-18, 2026","decisionDay":"2026-03-18"},
@@ -54,7 +54,7 @@
       ]
     },
     "boe": {
-      "forecast": {"bankId":"boe","meetingLabel":"December 17, 2026","meetingShortLabel":"Dec 17, 2026","announcementDate":"2026-12-17T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.7822620827105132,"price":0.785},"url":"https://polymarket.com/event/bank-of-england-decision-in-december-2026?via=nextratedecision","updatedAt":"2026-12-03T04:37:33.848Z"},
+      "forecast": {"bankId":"boe","meetingLabel":"December 17, 2026","meetingShortLabel":"Dec 17, 2026","announcementDate":"2026-12-17T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8013937282229966,"price":0.805},"url":"https://polymarket.com/event/bank-of-england-decision-in-december-2026?via=nextratedecision","updatedAt":"2026-12-10T20:36:50.297Z"},
       "calendar": [
         {"label":"February 5, 2026","shortLabel":"Feb 5, 2026","decisionDay":"2026-02-05"},
         {"label":"March 19, 2026","shortLabel":"Mar 19, 2026","decisionDay":"2026-03-19"},
