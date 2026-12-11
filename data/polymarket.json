@@ -87,7 +87,7 @@
       ]
     },
     "ecb": {
-      "forecast": {"bankId":"ecb","meetingLabel":"December 16-17, 2026","meetingShortLabel":"Dec 16-17, 2026","announcementDate":"2026-12-17T13:15:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9719859929964982,"price":0.9715},"url":"https://polymarket.com/event/ecb-interest-rates-december-2026?via=nextratedecision","updatedAt":"2026-12-04T05:44:18.432Z"},
+      "forecast": {"bankId":"ecb","meetingLabel":"December 16-17, 2026","meetingShortLabel":"Dec 16-17, 2026","announcementDate":"2026-12-17T13:15:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9930174563591021,"price":0.9955},"url":"https://polymarket.com/event/ecb-interest-rates-december-2026?via=nextratedecision","updatedAt":"2026-12-11T21:44:19.977Z"},
       "calendar": [
         {"label":"February 4-5, 2026","shortLabel":"Feb 4-5, 2026","decisionDay":"2026-02-05"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
@@ -134,7 +134,7 @@
       ]
     },
     "boj": {
-      "forecast": {"bankId":"boj","meetingLabel":"December 17-18, 2026","meetingShortLabel":"Dec 17-18, 2026","announcementDate":"2026-12-18T03:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.951951951951952,"price":0.951},"url":"https://polymarket.com/event/bank-of-japan-decision-in-december-20260918?via=nextratedecision","updatedAt":"2026-12-04T05:44:19.095Z"},
+      "forecast": {"bankId":"boj","meetingLabel":"December 17-18, 2026","meetingShortLabel":"Dec 17-18, 2026","announcementDate":"2026-12-18T03:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9945109780439122,"price":0.9965},"url":"https://polymarket.com/event/bank-of-japan-decision-in-december-20260918?via=nextratedecision","updatedAt":"2026-12-11T21:44:21.042Z"},
       "calendar": [
         {"label":"January 22-23, 2026","shortLabel":"Jan 22-23, 2026","decisionDay":"2026-01-23"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
