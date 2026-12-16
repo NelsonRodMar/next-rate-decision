@@ -159,7 +159,7 @@
       ]
     },
     "rba": {
-      "forecast": {"bankId":"rba","meetingLabel":"February 8-9, 2027","meetingShortLabel":"Feb 8-9, 2027","announcementDate":"2027-02-09T03:30:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.7493796526054591,"price":0.755},"url":"https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-08T16:14:44.411Z"},
+      "forecast": {"bankId":"rba","meetingLabel":"February 8-9, 2027","meetingShortLabel":"Feb 8-9, 2027","announcementDate":"2027-02-09T03:30:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.8021653543307086,"price":0.815},"url":"https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-16T00:56:07.509Z"},
       "calendar": [
         {"label":"February 2-3, 2026","shortLabel":"Feb 2-3, 2026","decisionDay":"2026-02-03"},
         {"label":"March 16-17, 2026","shortLabel":"Mar 16-17, 2026","decisionDay":"2026-03-17"},
