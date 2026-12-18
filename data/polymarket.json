@@ -1,7 +1,7 @@
 {
   "banks": {
     "fed": {
-      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.6805762543467461,"price":0.685},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-10T20:36:49.346Z"},
+      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8145927036481759,"price":0.815},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-18T10:57:17.927Z"},
       "calendar": [
         {"label":"January 27-28, 2026","shortLabel":"Jan 27-28, 2026","decisionDay":"2026-01-28"},
         {"label":"March 17-18, 2026","shortLabel":"Mar 17-18, 2026","decisionDay":"2026-03-18"},
@@ -54,16 +54,8 @@
       ]
     },
     "boe": {
-      "forecast": {"bankId":"boe","meetingLabel":"December 17, 2026","meetingShortLabel":"Dec 17, 2026","announcementDate":"2026-12-17T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8013937282229966,"price":0.805},"url":"https://polymarket.com/event/bank-of-england-decision-in-december-2026?via=nextratedecision","updatedAt":"2026-12-10T20:36:50.297Z"},
+      "forecast": {"bankId":"boe","meetingLabel":"February 4, 2027","meetingShortLabel":"Feb 4, 2027","announcementDate":"2027-02-04T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.751008064516129,"price":0.745},"url":"https://polymarket.com/event/bank-of-england-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:18.891Z"},
       "calendar": [
-        {"label":"February 5, 2026","shortLabel":"Feb 5, 2026","decisionDay":"2026-02-05"},
-        {"label":"March 19, 2026","shortLabel":"Mar 19, 2026","decisionDay":"2026-03-19"},
-        {"label":"April 30, 2026","shortLabel":"Apr 30, 2026","decisionDay":"2026-04-30"},
-        {"label":"June 18, 2026","shortLabel":"Jun 18, 2026","decisionDay":"2026-06-18"},
-        {"label":"July 30, 2026","shortLabel":"Jul 30, 2026","decisionDay":"2026-07-30"},
-        {"label":"September 17, 2026","shortLabel":"Sep 17, 2026","decisionDay":"2026-09-17"},
-        {"label":"November 5, 2026","shortLabel":"Nov 5, 2026","decisionDay":"2026-11-05"},
-        {"label":"December 17, 2026","shortLabel":"Dec 17, 2026","decisionDay":"2026-12-17"},
         {"label":"February 4, 2027","shortLabel":"Feb 4, 2027","decisionDay":"2027-02-04"},
         {"label":"March 18, 2027","shortLabel":"Mar 18, 2027","decisionDay":"2027-03-18"},
         {"label":"April 29, 2027","shortLabel":"Apr 29, 2027","decisionDay":"2027-04-29"},
@@ -71,7 +63,15 @@
         {"label":"July 29, 2027","shortLabel":"Jul 29, 2027","decisionDay":"2027-07-29"},
         {"label":"September 16, 2027","shortLabel":"Sep 16, 2027","decisionDay":"2027-09-16"},
         {"label":"November 4, 2027","shortLabel":"Nov 4, 2027","decisionDay":"2027-11-04"},
-        {"label":"December 16, 2027","shortLabel":"Dec 16, 2027","decisionDay":"2027-12-16"}
+        {"label":"December 16, 2027","shortLabel":"Dec 16, 2027","decisionDay":"2027-12-16"},
+        {"label":"February 3, 2028","shortLabel":"Feb 3, 2028","decisionDay":"2028-02-03"},
+        {"label":"March 9, 2028","shortLabel":"Mar 9, 2028","decisionDay":"2028-03-09"},
+        {"label":"April 27, 2028","shortLabel":"Apr 27, 2028","decisionDay":"2028-04-27"},
+        {"label":"June 15, 2028","shortLabel":"Jun 15, 2028","decisionDay":"2028-06-15"},
+        {"label":"August 3, 2028","shortLabel":"Aug 3, 2028","decisionDay":"2028-08-03"},
+        {"label":"September 21, 2028","shortLabel":"Sep 21, 2028","decisionDay":"2028-09-21"},
+        {"label":"November 2, 2028","shortLabel":"Nov 2, 2028","decisionDay":"2028-11-02"},
+        {"label":"December 14, 2028","shortLabel":"Dec 14, 2028","decisionDay":"2028-12-14"}
       ],
       "meetings": [
         {"meeting":{"decidedAt":"2025-09-18T11:00:00.000Z","meetingLabel":"Sep 18, 2025","meetingLongLabel":"September 18, 2025","label":"Hold","direction":"hold","url":"https://polymarket.com/event/bank-of-england-decision-in-september?via=nextratedecision","path":"/boe/2025-09"},"winnerTitle":"No change","calls":[null,"No change","No change"],"prices":[null,0.9645,0.9785],"forecast":[null,{"label":"Hold","direction":"hold"},{"label":"Hold","direction":"hold"}],"odds":{"outcomes":[{"label":"Hold","won":true,"odds":[null,0.9645,0.9785]},{"label":"Cut 25 bps","won":false,"odds":[null,0.037,0.0215]},{"label":"Cut 50+ bps","won":false,"odds":[null,0.0175,0.0025]},{"label":"Hike 25+ bps","won":false,"odds":[null,0.0165,0.001]}],"leaders":[{"t":1755820802,"label":"Cut 50+ bps","p":0.245},{"t":1755820805,"label":"Hold","p":0.725},{"t":1755820806,"label":"Hold","p":0.725},{"t":1755820807,"label":"Hold","p":0.725},{"t":1755907205,"label":"Hold","p":0.905},{"t":1755907214,"label":"Hold","p":0.905},{"t":1755907217,"label":"Hold","p":0.905},{"t":1755993602,"label":"Hold","p":0.905},{"t":1755993603,"label":"Hold","p":0.94},{"t":1755993607,"label":"Hold","p":0.94},{"t":1755993609,"label":"Hold","p":0.94},{"t":1756080002,"label":"Hold","p":0.94},{"t":1756080006,"label":"Hold","p":0.955},{"t":1756080008,"label":"Hold","p":0.955},{"t":1756080015,"label":"Hold","p":0.955},{"t":1756166403,"label":"Hold","p":0.955},{"t":1756166406,"label":"Hold","p":0.955},{"t":1756166407,"label":"Hold","p":0.962},{"t":1756252802,"label":"Hold","p":0.962},{"t":1756252808,"label":"Hold","p":0.962},{"t":1756252809,"label":"Hold","p":0.962},{"t":1756252813,"label":"Hold","p":0.96},{"t":1756339206,"label":"Hold","p":0.9495},{"t":1756339209,"label":"Hold","p":0.9495},{"t":1756425605,"label":"Hold","p":0.9495},{"t":1756425608,"label":"Hold","p":0.9465},{"t":1756425615,"label":"Hold","p":0.9465},{"t":1756425616,"label":"Hold","p":0.9465},{"t":1756512003,"label":"Hold","p":0.9465},{"t":1756512005,"label":"Hold","p":0.9465},{"t":1756512010,"label":"Hold","p":0.9465},{"t":1756512012,"label":"Hold","p":0.9465},{"t":1756598404,"label":"Hold","p":0.9465},{"t":1756598412,"label":"Hold","p":0.9465},{"t":1756598417,"label":"Hold","p":0.9505},{"t":1756598420,"label":"Hold","p":0.9505},{"t":1756684802,"label":"Hold","p":0.9505},{"t":1756684805,"label":"Hold","p":0.9505},{"t":1756684808,"label":"Hold","p":0.9505},{"t":1756684809,"label":"Hold","p":0.9465},{"t":1756771206,"label":"Hold","p":0.9465},{"t":1756771212,"label":"Hold","p":0.9465},{"t":1756771216,"label":"Hold","p":0.9465},{"t":1756771218,"label":"Hold","p":0.9465},{"t":1756857611,"label":"Hold","p":0.9465},{"t":1756857614,"label":"Hold","p":0.9505},{"t":1756944007,"label":"Hold","p":0.9505},{"t":1756944008,"label":"Hold","p":0.9505},{"t":1756944009,"label":"Hold","p":0.9505},{"t":1757030406,"label":"Hold","p":0.9505},{"t":1757030408,"label":"Hold","p":0.9505},{"t":1757030409,"label":"Hold","p":0.9505},{"t":1757030412,"label":"Hold","p":0.9505},{"t":1757116802,"label":"Hold","p":0.9505},{"t":1757116806,"label":"Hold","p":0.9505},{"t":1757116812,"label":"Hold","p":0.9505},{"t":1757116820,"label":"Hold","p":0.9505},{"t":1757203208,"label":"Hold","p":0.9505},{"t":1757203211,"label":"Hold","p":0.9505},{"t":1757203212,"label":"Hold","p":0.95},{"t":1757289602,"label":"Hold","p":0.95},{"t":1757289608,"label":"Hold","p":0.9625},{"t":1757289612,"label":"Hold","p":0.9625},{"t":1757289615,"label":"Hold","p":0.9625},{"t":1757376004,"label":"Hold","p":0.9625},{"t":1757376007,"label":"Hold","p":0.9625},{"t":1757376010,"label":"Hold","p":0.9625},{"t":1757376012,"label":"Hold","p":0.9625},{"t":1757462403,"label":"Hold","p":0.9625},{"t":1757462404,"label":"Hold","p":0.9625},{"t":1757462413,"label":"Hold","p":0.951},{"t":1757462416,"label":"Hold","p":0.951},{"t":1757548806,"label":"Hold","p":0.951},{"t":1757548810,"label":"Hold","p":0.951},{"t":1757548813,"label":"Hold","p":0.9645},{"t":1757548814,"label":"Hold","p":0.9645},{"t":1757635211,"label":"Hold","p":0.9645},{"t":1757635216,"label":"Hold","p":0.9645},{"t":1757635221,"label":"Hold","p":0.978},{"t":1757721603,"label":"Hold","p":0.978},{"t":1757721606,"label":"Hold","p":0.978},{"t":1757721612,"label":"Hold","p":0.9785},{"t":1757808003,"label":"Hold","p":0.9785},{"t":1757808005,"label":"Hold","p":0.9825},{"t":1757808016,"label":"Hold","p":0.9825},{"t":1757808021,"label":"Hold","p":0.9825},{"t":1757894407,"label":"Hold","p":0.9785},{"t":1757894410,"label":"Hold","p":0.9785},{"t":1757894411,"label":"Hold","p":0.9785},{"t":1757894412,"label":"Hold","p":0.9785},{"t":1757980802,"label":"Hold","p":0.9785},{"t":1757980810,"label":"Hold","p":0.9785},{"t":1757980820,"label":"Hold","p":0.9785},{"t":1757980821,"label":"Hold","p":0.9785},{"t":1758067213,"label":"Hold","p":0.9785},{"t":1758067215,"label":"Hold","p":0.9785},{"t":1758067216,"label":"Hold","p":0.9785}]}},
@@ -87,7 +87,7 @@
       ]
     },
     "ecb": {
-      "forecast": {"bankId":"ecb","meetingLabel":"December 16-17, 2026","meetingShortLabel":"Dec 16-17, 2026","announcementDate":"2026-12-17T13:15:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9930174563591021,"price":0.9955},"url":"https://polymarket.com/event/ecb-interest-rates-december-2026?via=nextratedecision","updatedAt":"2026-12-11T21:44:19.977Z"},
+      "forecast": {"bankId":"ecb","meetingLabel":"February 3-4, 2027","meetingShortLabel":"Feb 3-4, 2027","announcementDate":"2027-02-04T13:15:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.8806963645673324,"price":0.86},"url":"https://polymarket.com/event/ecb-interest-rates-february-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:20.710Z"},
       "calendar": [
         {"label":"February 4-5, 2026","shortLabel":"Feb 4-5, 2026","decisionDay":"2026-02-05"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
@@ -96,7 +96,6 @@
         {"label":"July 22-23, 2026","shortLabel":"Jul 22-23, 2026","decisionDay":"2026-07-23"},
         {"label":"September 9-10, 2026","shortLabel":"Sep 9-10, 2026","decisionDay":"2026-09-10"},
         {"label":"October 28-29, 2026","shortLabel":"Oct 28-29, 2026","decisionDay":"2026-10-29"},
-        {"label":"December 17, 2026","shortLabel":"Dec 17, 2026","decisionDay":"2026-12-17"},
         {"label":"February 3-4, 2027","shortLabel":"Feb 3-4, 2027","decisionDay":"2027-02-04"},
         {"label":"March 17-18, 2027","shortLabel":"Mar 17-18, 2027","decisionDay":"2027-03-18"},
         {"label":"April 28-29, 2027","shortLabel":"Apr 28-29, 2027","decisionDay":"2027-04-29"},
@@ -134,7 +133,7 @@
       ]
     },
     "boj": {
-      "forecast": {"bankId":"boj","meetingLabel":"December 17-18, 2026","meetingShortLabel":"Dec 17-18, 2026","announcementDate":"2026-12-18T03:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.9945109780439122,"price":0.9965},"url":"https://polymarket.com/event/bank-of-japan-decision-in-december-20260918?via=nextratedecision","updatedAt":"2026-12-11T21:44:21.042Z"},
+      "forecast": {"bankId":"boj","meetingLabel":"January 21-22, 2027","meetingShortLabel":"Jan 21-22, 2027","announcementDate":"2027-01-22T03:00:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9247417609444171,"price":0.94},"url":"https://polymarket.com/event/bank-of-japan-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:21.828Z"},
       "calendar": [
         {"label":"January 22-23, 2026","shortLabel":"Jan 22-23, 2026","decisionDay":"2026-01-23"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
