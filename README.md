@@ -90,7 +90,7 @@ flowchart LR
   R["Official rate data<br/>NY Fed, ECB, BoE, BoJ, RBA, BoC"] --> Q["Current rate<br/>lib/rates.ts"]
   Q --> P
   G --> A
-  C["Polymarket CLOB API<br/>price history"] --> A
+  C["Polymarket Data API<br/>price history"] --> A
   S["Saved Polymarket data<br/>data/polymarket.json"] --> A
   S -->|if Polymarket fails| N
   S -->|if a bank's site fails| F
@@ -105,7 +105,7 @@ No API keys or database: every source is public. What Polymarket already told us
 | Expected decision and probability | Polymarket Gamma API | Every minute |
 | Meeting dates | Each bank's official calendar, or its copy in `data/polymarket.json` while the bank's site can't be read | Daily |
 | Past results (track record, meeting pages, sitemap) | `data/polymarket.json`, plus any newer ones from the Polymarket Gamma API | Hourly |
-| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket CLOB API (price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
+| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket Data API (daily price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
 | Current rate | Each bank's own data: the New York Fed's rates API, the ECB Data Portal, the Bank of England's database, the Bank of Japan's home page, the RBA's cash rate page and the Bank of Canada's Valet API | Hourly |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
