@@ -198,7 +198,7 @@
       ]
     },
     "boc": {
-      "forecast": {"bankId":"boc","meetingLabel":"January 27, 2027","meetingShortLabel":"Jan 27, 2027","announcementDate":"2027-01-27T14:45:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.8482142857142857,"price":0.855},"url":"https://polymarket.com/event/bank-of-canada-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-17T11:27:39.818Z"},
+      "forecast": {"bankId":"boc","meetingLabel":"January 27, 2027","meetingShortLabel":"Jan 27, 2027","announcementDate":"2027-01-27T14:45:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.8938271604938273,"price":0.905},"url":"https://polymarket.com/event/bank-of-canada-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-24T12:08:59.380Z"},
       "calendar": [
         {"label":"January 28, 2026","shortLabel":"Jan 28, 2026","decisionDay":"2026-01-28"},
         {"label":"March 18, 2026","shortLabel":"Mar 18, 2026","decisionDay":"2026-03-18"},
