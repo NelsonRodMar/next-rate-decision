@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    # The daily data update tests nothing new: the pages already fall back on any data.
+    paths-ignore: ["data/polymarket.json"]
 
 concurrency:
   group: check-${{ github.ref }}

@@ -188,7 +188,9 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 ### Tests
 
-`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check.
+`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check. Pushes that only update `data/polymarket.json` skip it.
+
+`main` only changes through pull requests, and `check` and `latency` must pass before one is merged (the "Protect main" ruleset in the repository settings). The repository owner can still merge past a check that failed because of live data. The daily data update is the only exception: [`polymarket.yml`](.github/workflows/polymarket.yml) pushes `data/polymarket.json` straight to `main` with a deploy key, from the `DATA_DEPLOY_KEY` repository secret.
 
 Claude reviews each pull request once, when it's opened or marked ready, and posts any bugs it finds as comments ([`.github/workflows/review.yml`](.github/workflows/review.yml)). Comment `@claude review` on the pull request for another pass. Dependabot pull requests and text-only changes are skipped. It needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret, from `claude setup-token`.
 
