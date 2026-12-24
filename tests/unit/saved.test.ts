@@ -71,7 +71,7 @@ describe("meetingsToSave", () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url.includes("gamma-api")) return Response.json([settled]);
       if (!prices) return new Response("", { status: 503 });
-      return Response.json({ history: [{ t: 1, p: 0.8 }] });
+      return Response.json({ data: [{ timestamp: 1, price: 0.8, resolution_seconds: 86_400 }] });
     }));
   }
 

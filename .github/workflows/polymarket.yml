@@ -1,7 +1,8 @@
 # Keeps data/polymarket.json up to date (see lib/saved.ts): newly settled meetings, and
 # each bank's last forecast when it says something new. Most days nothing changes. This is
 # the one thing that goes straight to main, without a pull request: only this file, which
-# only this script writes. Each update mentions the repo owner on the commit, which GitHub
+# only this script writes. It pushes with a deploy key (secret DATA_DEPLOY_KEY), the one
+# thing the "Protect main" ruleset lets past its pull request rule. Each update mentions the repo owner on the commit, which GitHub
 # sends by email (if notifications for mentions are on, in GitHub's settings).
 name: Update Polymarket data
 
@@ -22,6 +23,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.DATA_DEPLOY_KEY }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24

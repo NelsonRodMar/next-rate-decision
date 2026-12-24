@@ -90,7 +90,7 @@ flowchart LR
   R["Official rate data<br/>NY Fed, ECB, BoE, BoJ, RBA, BoC"] --> Q["Current rate<br/>lib/rates.ts"]
   Q --> P
   G --> A
-  C["Polymarket CLOB API<br/>price history"] --> A
+  C["Polymarket Data API<br/>price history"] --> A
   S["Saved Polymarket data<br/>data/polymarket.json"] --> A
   S -->|if Polymarket fails| N
   S -->|if a bank's site fails| F
@@ -105,7 +105,7 @@ No API keys or database: every source is public. What Polymarket already told us
 | Expected decision and probability | Polymarket Gamma API | Every minute |
 | Meeting dates | Each bank's official calendar, or its copy in `data/polymarket.json` while the bank's site can't be read | Daily |
 | Past results (track record, meeting pages, sitemap) | `data/polymarket.json`, plus any newer ones from the Polymarket Gamma API | Hourly |
-| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket CLOB API (price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
+| Forecasts and odds before each past decision | `data/polymarket.json`, or the Polymarket Data API (daily price history) for meetings not saved yet | Once per settled meeting: it no longer changes |
 | Current rate | Each bank's own data: the New York Fed's rates API, the ECB Data Portal, the Bank of England's database, the Bank of Japan's home page, the RBA's cash rate page and the Bank of Canada's Valet API | Hourly |
 
 Meeting dates come from the bank's calendar first, then from the dates in the market's description, then from the decision day alone. If a bank's market can't be loaded, it is left out of the carousel; if the track record can't be computed, that section is hidden rather than breaking the page; if a bank's rate can't be read, the FAQ leaves that question out.
@@ -188,7 +188,9 @@ If a style change (for example a new animation in `app/globals.css`) doesn't sho
 
 ### Tests
 
-`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check.
+`git push` runs `npm run check` first (a [husky](https://typicode.github.io/husky/) hook set up by `npm install`) and stops if anything fails. It takes under a minute. In an emergency, `git push --no-verify` skips it. GitHub runs the same check on every pull request and push to `main` ([`.github/workflows/check.yml`](.github/workflows/check.yml)), so a skipped hook still shows up as a failed check. Pushes that only update `data/polymarket.json` skip it.
+
+`main` only changes through pull requests, and `check` and `latency` must pass before one is merged (the "Protect main" ruleset in the repository settings). The repository owner can still merge past a check that failed because of live data. The daily data update is the only exception: [`polymarket.yml`](.github/workflows/polymarket.yml) pushes `data/polymarket.json` straight to `main` with a deploy key, from the `DATA_DEPLOY_KEY` repository secret.
 
 Claude reviews each pull request once, when it's opened or marked ready, and posts any bugs it finds as comments ([`.github/workflows/review.yml`](.github/workflows/review.yml)). Comment `@claude review` on the pull request for another pass. Dependabot pull requests and text-only changes are skipped. It needs a `CLAUDE_CODE_OAUTH_TOKEN` repository secret, from `claude setup-token`.
 

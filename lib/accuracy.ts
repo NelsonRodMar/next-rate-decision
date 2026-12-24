@@ -15,7 +15,8 @@ import { HORIZONS, type Call, type DecidedMeeting, type Meeting } from "@/lib/tr
 export { HORIZONS, WEEK_BEFORE, type Meeting } from "@/lib/track-record";
 
 const GAMMA_API = "https://gamma-api.polymarket.com";
-const CLOB_API = "https://clob.polymarket.com";
+// Price histories. The CLOB API used to serve them, until December 2026: it now answers 410.
+const DATA_API = "https://data-api.polymarket.com";
 
 // The most recent meetings a visitor can count in the track record, so a page never asks
 // for more price histories than this.
@@ -131,22 +132,40 @@ async function limited<T>(request: () => Promise<T>): Promise<T> {
   }
 }
 
-// Only asked for settled markets, whose history no longer changes; null if it can't be
-// read, and it's asked for again soon.
+// One page of the Data API's price history: oldest first, with a cursor to the next page.
+type PricesPage = {
+  data: { timestamp: number; price: number }[];
+  pagination?: { has_more?: boolean; next_cursor?: string | null };
+};
+
+const toPricePoints = (page: PricesPage): PricePoint[] =>
+  page.data.map(({ timestamp, price }) => ({ t: timestamp, p: price }));
+
+// A market's price at midnight UTC each day, until it settled. Only asked for settled
+// markets, whose history no longer changes; null if it can't be read, and it's asked for
+// again soon.
 async function getDailyPrices(tokenId: string): Promise<PricePoint[] | null> {
   "use cache";
 
-  const params = new URLSearchParams({
-    market: tokenId,
-    interval: "max",
-    fidelity: "1440",
-  });
+  const points: PricePoint[] = [];
+  let cursor: string | null | undefined;
   try {
-    const res = await limited(() => polymarketFetch(`${CLOB_API}/prices-history?${params}`));
-    if (!res.ok) throw new Error(`Polymarket CLOB responded ${res.status}`);
-    const { history } = (await res.json()) as { history: PricePoint[] };
+    do {
+      // Full history only comes at 12-hour buckets or wider: daily, as the saved data has.
+      const params = new URLSearchParams({
+        token_id: tokenId,
+        interval: "max",
+        bucket_seconds: "86400",
+      });
+      if (cursor) params.set("cursor", cursor);
+      const res = await limited(() => polymarketFetch(`${DATA_API}/v2/prices-history?${params}`));
+      if (!res.ok) throw new Error(`Polymarket Data API responded ${res.status}`);
+      const page = (await res.json()) as PricesPage;
+      points.push(...toPricePoints(page));
+      cursor = page.pagination?.has_more ? page.pagination.next_cursor : null;
+    } while (cursor);
     cacheLife("max");
-    return history;
+    return points;
   } catch (error) {
     console.warn(`${error instanceof Error ? error.message : error}; leaving out a price history`);
     cacheLife("minutes");
