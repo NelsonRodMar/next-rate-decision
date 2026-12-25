@@ -1,7 +1,7 @@
 {
   "banks": {
     "fed": {
-      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8145927036481759,"price":0.815},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-18T10:57:17.927Z"},
+      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8792846497764532,"price":0.885},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-25T11:57:25.955Z"},
       "calendar": [
         {"label":"January 27-28, 2026","shortLabel":"Jan 27-28, 2026","decisionDay":"2026-01-28"},
         {"label":"March 17-18, 2026","shortLabel":"Mar 17-18, 2026","decisionDay":"2026-03-18"},
@@ -55,7 +55,7 @@
       ]
     },
     "boe": {
-      "forecast": {"bankId":"boe","meetingLabel":"February 4, 2027","meetingShortLabel":"Feb 4, 2027","announcementDate":"2027-02-04T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.751008064516129,"price":0.745},"url":"https://polymarket.com/event/bank-of-england-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:18.891Z"},
+      "forecast": {"bankId":"boe","meetingLabel":"February 4, 2027","meetingShortLabel":"Feb 4, 2027","announcementDate":"2027-02-04T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.7733990147783251,"price":0.785},"url":"https://polymarket.com/event/bank-of-england-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:27.482Z"},
       "calendar": [
         {"label":"February 4, 2027","shortLabel":"Feb 4, 2027","decisionDay":"2027-02-04"},
         {"label":"March 18, 2027","shortLabel":"Mar 18, 2027","decisionDay":"2027-03-18"},
@@ -89,7 +89,7 @@
       ]
     },
     "ecb": {
-      "forecast": {"bankId":"ecb","meetingLabel":"February 3-4, 2027","meetingShortLabel":"Feb 3-4, 2027","announcementDate":"2027-02-04T13:15:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.8806963645673324,"price":0.86},"url":"https://polymarket.com/event/ecb-interest-rates-february-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:20.710Z"},
+      "forecast": {"bankId":"ecb","meetingLabel":"February 3-4, 2027","meetingShortLabel":"Feb 3-4, 2027","announcementDate":"2027-02-04T13:15:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9448035803083042,"price":0.95},"url":"https://polymarket.com/event/ecb-interest-rates-february-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:30.035Z"},
       "calendar": [
         {"label":"February 4-5, 2026","shortLabel":"Feb 4-5, 2026","decisionDay":"2026-02-05"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
@@ -137,7 +137,7 @@
       ]
     },
     "boj": {
-      "forecast": {"bankId":"boj","meetingLabel":"January 21-22, 2027","meetingShortLabel":"Jan 21-22, 2027","announcementDate":"2027-01-22T03:00:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9247417609444171,"price":0.94},"url":"https://polymarket.com/event/bank-of-japan-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-18T10:57:21.828Z"},
+      "forecast": {"bankId":"boj","meetingLabel":"January 21-22, 2027","meetingShortLabel":"Jan 21-22, 2027","announcementDate":"2027-01-22T03:00:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9583126550868486,"price":0.9655},"url":"https://polymarket.com/event/bank-of-japan-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:31.080Z"},
       "calendar": [
         {"label":"January 22-23, 2026","shortLabel":"Jan 22-23, 2026","decisionDay":"2026-01-23"},
         {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
