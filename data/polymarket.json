@@ -1,16 +1,8 @@
 {
   "banks": {
     "fed": {
-      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.8792846497764532,"price":0.885},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2026-12-25T11:57:25.955Z"},
+      "forecast": {"bankId":"fed","meetingLabel":"January 26-27, 2027","meetingShortLabel":"Jan 26-27, 2027","announcementDate":"2027-01-27T19:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.91044776119403,"price":0.915},"url":"https://polymarket.com/event/fed-decision-in-january-20260729233815502?via=nextratedecision","updatedAt":"2027-01-01T13:25:37.411Z"},
       "calendar": [
-        {"label":"January 27-28, 2026","shortLabel":"Jan 27-28, 2026","decisionDay":"2026-01-28"},
-        {"label":"March 17-18, 2026","shortLabel":"Mar 17-18, 2026","decisionDay":"2026-03-18"},
-        {"label":"April 28-29, 2026","shortLabel":"Apr 28-29, 2026","decisionDay":"2026-04-29"},
-        {"label":"June 16-17, 2026","shortLabel":"Jun 16-17, 2026","decisionDay":"2026-06-17"},
-        {"label":"July 28-29, 2026","shortLabel":"Jul 28-29, 2026","decisionDay":"2026-07-29"},
-        {"label":"September 15-16, 2026","shortLabel":"Sep 15-16, 2026","decisionDay":"2026-09-16"},
-        {"label":"October 27-28, 2026","shortLabel":"Oct 27-28, 2026","decisionDay":"2026-10-28"},
-        {"label":"December 8-9, 2026","shortLabel":"Dec 8-9, 2026","decisionDay":"2026-12-09"},
         {"label":"January 26-27, 2027","shortLabel":"Jan 26-27, 2027","decisionDay":"2027-01-27"},
         {"label":"March 16-17, 2027","shortLabel":"Mar 16-17, 2027","decisionDay":"2027-03-17"},
         {"label":"April 27-28, 2027","shortLabel":"Apr 27-28, 2027","decisionDay":"2027-04-28"},
@@ -55,7 +47,7 @@
       ]
     },
     "boe": {
-      "forecast": {"bankId":"boe","meetingLabel":"February 4, 2027","meetingShortLabel":"Feb 4, 2027","announcementDate":"2027-02-04T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.7733990147783251,"price":0.785},"url":"https://polymarket.com/event/bank-of-england-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:27.482Z"},
+      "forecast": {"bankId":"boe","meetingLabel":"February 4, 2027","meetingShortLabel":"Feb 4, 2027","announcementDate":"2027-02-04T12:00:00.000Z","implied":{"label":"Hike 25 bps","direction":"hike","summary":"raise interest rates by 25 basis points","probability":0.7413010590015129,"price":0.735},"url":"https://polymarket.com/event/bank-of-england-decision-in-february-2027?via=nextratedecision","updatedAt":"2027-01-01T13:25:38.124Z"},
       "calendar": [
         {"label":"February 4, 2027","shortLabel":"Feb 4, 2027","decisionDay":"2027-02-04"},
         {"label":"March 18, 2027","shortLabel":"Mar 18, 2027","decisionDay":"2027-03-18"},
@@ -89,15 +81,8 @@
       ]
     },
     "ecb": {
-      "forecast": {"bankId":"ecb","meetingLabel":"February 3-4, 2027","meetingShortLabel":"Feb 3-4, 2027","announcementDate":"2027-02-04T13:15:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9448035803083042,"price":0.95},"url":"https://polymarket.com/event/ecb-interest-rates-february-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:30.035Z"},
+      "forecast": {"bankId":"ecb","meetingLabel":"February 3-4, 2027","meetingShortLabel":"Feb 3-4, 2027","announcementDate":"2027-02-04T13:15:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9289617486338797,"price":0.935},"url":"https://polymarket.com/event/ecb-interest-rates-february-2027?via=nextratedecision","updatedAt":"2027-01-01T13:25:39.673Z"},
       "calendar": [
-        {"label":"February 4-5, 2026","shortLabel":"Feb 4-5, 2026","decisionDay":"2026-02-05"},
-        {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
-        {"label":"April 29-30, 2026","shortLabel":"Apr 29-30, 2026","decisionDay":"2026-04-30"},
-        {"label":"June 10-11, 2026","shortLabel":"Jun 10-11, 2026","decisionDay":"2026-06-11"},
-        {"label":"July 22-23, 2026","shortLabel":"Jul 22-23, 2026","decisionDay":"2026-07-23"},
-        {"label":"September 9-10, 2026","shortLabel":"Sep 9-10, 2026","decisionDay":"2026-09-10"},
-        {"label":"October 28-29, 2026","shortLabel":"Oct 28-29, 2026","decisionDay":"2026-10-29"},
         {"label":"February 3-4, 2027","shortLabel":"Feb 3-4, 2027","decisionDay":"2027-02-04"},
         {"label":"March 17-18, 2027","shortLabel":"Mar 17-18, 2027","decisionDay":"2027-03-18"},
         {"label":"April 28-29, 2027","shortLabel":"Apr 28-29, 2027","decisionDay":"2027-04-29"},
@@ -136,16 +121,8 @@
       ]
     },
     "boj": {
-      "forecast": {"bankId":"boj","meetingLabel":"January 21-22, 2027","meetingShortLabel":"Jan 21-22, 2027","announcementDate":"2027-01-22T03:00:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9583126550868486,"price":0.9655},"url":"https://polymarket.com/event/bank-of-japan-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-25T11:57:31.080Z"},
+      "forecast": {"bankId":"boj","meetingLabel":"January 21-22, 2027","meetingShortLabel":"Jan 21-22, 2027","announcementDate":"2027-01-22T03:00:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.962962962962963,"price":0.962},"url":"https://polymarket.com/event/bank-of-japan-decision-in-january-2027?via=nextratedecision","updatedAt":"2027-01-01T13:25:40.865Z"},
       "calendar": [
-        {"label":"January 22-23, 2026","shortLabel":"Jan 22-23, 2026","decisionDay":"2026-01-23"},
-        {"label":"March 18-19, 2026","shortLabel":"Mar 18-19, 2026","decisionDay":"2026-03-19"},
-        {"label":"April 27-28, 2026","shortLabel":"Apr 27-28, 2026","decisionDay":"2026-04-28"},
-        {"label":"June 15-16, 2026","shortLabel":"Jun 15-16, 2026","decisionDay":"2026-06-16"},
-        {"label":"July 30-31, 2026","shortLabel":"Jul 30-31, 2026","decisionDay":"2026-07-31"},
-        {"label":"September 17-18, 2026","shortLabel":"Sep 17-18, 2026","decisionDay":"2026-09-18"},
-        {"label":"October 29-30, 2026","shortLabel":"Oct 29-30, 2026","decisionDay":"2026-10-30"},
-        {"label":"December 17-18, 2026","shortLabel":"Dec 17-18, 2026","decisionDay":"2026-12-18"},
         {"label":"January 21-22, 2027","shortLabel":"Jan 21-22, 2027","decisionDay":"2027-01-22"}
       ],
       "meetings": [
@@ -164,14 +141,6 @@
     "rba": {
       "forecast": {"bankId":"rba","meetingLabel":"February 8-9, 2027","meetingShortLabel":"Feb 8-9, 2027","announcementDate":"2027-02-09T03:30:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9161490683229814,"price":0.885},"url":"https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027?via=nextratedecision","updatedAt":"2026-12-30T12:34:38.804Z"},
       "calendar": [
-        {"label":"February 2-3, 2026","shortLabel":"Feb 2-3, 2026","decisionDay":"2026-02-03"},
-        {"label":"March 16-17, 2026","shortLabel":"Mar 16-17, 2026","decisionDay":"2026-03-17"},
-        {"label":"May 4-5, 2026","shortLabel":"May 4-5, 2026","decisionDay":"2026-05-05"},
-        {"label":"June 15-16, 2026","shortLabel":"Jun 15-16, 2026","decisionDay":"2026-06-16"},
-        {"label":"August 10-11, 2026","shortLabel":"Aug 10-11, 2026","decisionDay":"2026-08-11"},
-        {"label":"September 28-29, 2026","shortLabel":"Sep 28-29, 2026","decisionDay":"2026-09-29"},
-        {"label":"November 2-3, 2026","shortLabel":"Nov 2-3, 2026","decisionDay":"2026-11-03"},
-        {"label":"December 7-8, 2026","shortLabel":"Dec 7-8, 2026","decisionDay":"2026-12-08"},
         {"label":"February 8-9, 2027","shortLabel":"Feb 8-9, 2027","decisionDay":"2027-02-09"},
         {"label":"March 22-23, 2027","shortLabel":"Mar 22-23, 2027","decisionDay":"2027-03-23"},
         {"label":"May 3-4, 2027","shortLabel":"May 3-4, 2027","decisionDay":"2027-05-04"},
@@ -203,14 +172,6 @@
     "boc": {
       "forecast": {"bankId":"boc","meetingLabel":"January 27, 2027","meetingShortLabel":"Jan 27, 2027","announcementDate":"2027-01-27T14:45:00.000Z","implied":{"label":"Hold","direction":"hold","summary":"hold interest rates steady","probability":0.9462151394422312,"price":0.95},"url":"https://polymarket.com/event/bank-of-canada-decision-in-january-2027?via=nextratedecision","updatedAt":"2026-12-31T12:53:23.847Z"},
       "calendar": [
-        {"label":"January 28, 2026","shortLabel":"Jan 28, 2026","decisionDay":"2026-01-28"},
-        {"label":"March 18, 2026","shortLabel":"Mar 18, 2026","decisionDay":"2026-03-18"},
-        {"label":"April 29, 2026","shortLabel":"Apr 29, 2026","decisionDay":"2026-04-29"},
-        {"label":"June 10, 2026","shortLabel":"Jun 10, 2026","decisionDay":"2026-06-10"},
-        {"label":"July 15, 2026","shortLabel":"Jul 15, 2026","decisionDay":"2026-07-15"},
-        {"label":"September 2, 2026","shortLabel":"Sep 2, 2026","decisionDay":"2026-09-02"},
-        {"label":"October 28, 2026","shortLabel":"Oct 28, 2026","decisionDay":"2026-10-28"},
-        {"label":"December 9, 2026","shortLabel":"Dec 9, 2026","decisionDay":"2026-12-09"},
         {"label":"January 27, 2027","shortLabel":"Jan 27, 2027","decisionDay":"2027-01-27"},
         {"label":"March 3, 2027","shortLabel":"Mar 3, 2027","decisionDay":"2027-03-03"},
         {"label":"April 28, 2027","shortLabel":"Apr 28, 2027","decisionDay":"2027-04-28"},
